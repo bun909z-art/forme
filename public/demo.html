@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo mô phỏng điện mặt trời 3D – Công Ty TNHH Mai Sơn Solar</title>
+<meta name="theme-color" content="#0d1d1a" id="metaTheme">
+<link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="docFavicon">
+<link rel="stylesheet" href="/css/app.css?v=40">
+<link rel="stylesheet" href="/css/solar-demo.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/" aria-label="Trang chủ"><img id="brandLogo" src="/assets/logo-default.jpg?v=mss" alt="Công Ty TNHH Mai Sơn Solar"></a>
+    <nav class="main-nav" aria-label="Điều hướng chính">
+      <a href="/" class="nav-link">Trang chủ</a>
+      <a href="/tuvan" class="nav-link">Tư vấn</a>
+      <a href="/products" class="nav-link">Sản phẩm</a>
+      <a href="/news" class="nav-link">Tin tức</a>
+      <a href="/demo" class="nav-link active" aria-current="page">Demo 3D</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="hotline" id="hotlineWrap">
+        <span class="hotline-label" id="hotlineLabel">Hotline tư vấn kỹ thuật</span>
+        <div class="hotline-list" id="hotlineList"></div>
+      </div>
+      <a class="admin-pill noprint" href="/admin" aria-label="Quản trị" title="Trang quản trị">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>
+        </svg>
+        <span>Quản trị</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap demo-workspace" id="solarDemo">
+  <div class="demo-intro">
+    <div>
+      <h1>Mô phỏng điện mặt trời 3D</h1>
+      <p>Tự thiết kế mái, bố trí tấm pin và xem hệ hybrid vận hành trong một ngày giả lập.</p>
+    </div>
+    <a class="demo-button" href="/tuvan">Tư vấn hệ thống</a>
+  </div>
+
+  <div class="demo-layout">
+    <aside class="demo-config">
+      <details id="demoSettings" open>
+      <summary>Cấu hình hệ thống</summary>
+      <form id="demoConfig">
+        <fieldset>
+          <legend>Thiết bị</legend>
+          <label>Tấm pin mặt trời<select id="demoPanel"></select></label>
+          <label>Số string muốn chia<input id="demoStringCount" type="number" min="1" max="120" step="1" value="2" required></label>
+          <label>Biến tần nhóm 1<select id="demoInverter"></select></label>
+          <label>Số biến tần nhóm 1<input id="demoInverterCount" type="number" min="1" max="8" step="1" value="1" required></label>
+          <label>Biến tần nhóm 2 (song song)<select id="demoInverterAux"></select></label>
+          <label id="demoInverterAuxFields" hidden>Số biến tần nhóm 2<input id="demoInverterCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
+          <label>Pin lưu trữ nhóm 1<select id="demoBattery"><option value="">Không dùng pin</option></select></label>
+          <label id="demoBatteryFields">Số bộ pin nhóm 1<input id="demoBatteryCount" type="number" min="1" max="8" step="1" value="1" required></label>
+          <label>Pin lưu trữ nhóm 2 (song song)<select id="demoBatteryAux"></select></label>
+          <label id="demoBatteryAuxFields" hidden>Số bộ pin nhóm 2<input id="demoBatteryCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
+          <label id="demoInitialSocField">Mức pin đầu ngày (%)<input id="demoInitialSoc" type="number" min="10" max="100" step="1" value="20" required></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Môi trường và tải điện</legend>
+          <div class="demo-fields">
+            <label>Khu vực
+              <select id="demoLatitude"><option value="21.03">Hà Nội</option><option value="16.05">Đà Nẵng</option><option value="10.95" selected>Biên Hòa</option><option value="10.03">Cần Thơ</option></select>
+            </label>
+            <label>Tháng<select id="demoMonth"></select></label>
+          </div>
+          <label>Thời tiết giả lập
+            <select id="demoWeather">
+              <option value="sunny">Trời quang</option><option value="variable">Nắng xen mây</option>
+              <option value="overcast">Nhiều mây</option><option value="rain">Mưa</option>
+            </select>
+          </label>
+          <label>Cách đặt tải nhà
+            <select id="demoLoadMode">
+              <option value="peak">Theo đỉnh công suất</option>
+              <option value="daily">Theo điện năng trong ngày</option>
+            </select>
+          </label>
+          <label id="demoPeakLoadField">Đỉnh tải mong muốn (kW)<input id="demoPeakLoad" type="number" min="0" max="20" step="0.1" value="20" required></label>
+          <label id="demoDailyLoadField" hidden>Mức dùng điện (kWh/ngày)<input id="demoLoad" type="number" min="0" max="300" step="0.1" value="20" required disabled></label>
+          <p id="demoLoadNote" class="demo-muted"></p>
+          <label class="demo-inline-check"><input id="demoExportSurplus" type="checkbox"> Mô phỏng phát điện dư lên lưới</label>
+        </fieldset>
+        <p class="demo-muted demo-equipment" id="demoEquipmentNote"></p>
+      </form>
+      </details>
+    </aside>
+
+    <div class="demo-results">
+      <details class="demo-report demo-roof-editor" id="demoRoofEditor" open>
+        <summary>Thiết kế mái &amp; bố trí tấm pin <span class="demo-roof-result" id="demoRoofResult"></span></summary>
+        <div class="demo-roof-switch">
+          <label><input type="checkbox" id="demoEnableAnnex"> Thêm mái phụ</label>
+          <div class="demo-roof-toolbar" id="demoRoofZoneSwitch" role="group" aria-label="Mái đang chỉnh" hidden>
+            <button type="button" id="demoEditMainRoof" aria-controls="demoMainRoof" aria-pressed="true">Mái chính</button>
+            <button type="button" id="demoEditAnnexRoof" aria-controls="demoAnnexRoof" aria-pressed="false">Mái phụ</button>
+            <button type="button" id="demoBalanceRoofs">Cân số tấm giữa hai mái</button>
+          </div>
+        </div>
+        <p id="demoBalanceRoofsStatus" class="demo-muted demo-roof-input-status" role="status"></p>
+        <p id="demoRoofInputStatus" class="demo-muted demo-roof-input-status" role="status"></p>
+        <div id="demoMainRoof">
+        <form class="demo-roof-settings" id="demoRoofGeometry">
+          <label>Kiểu mái
+            <select id="demoRoofType">
+              <option value="mono">Mái một dốc</option>
+              <option value="gable">Mái hai dốc</option>
+              <option value="flat">Mái bằng</option>
+            </select>
+          </label>
+          <label>Rộng mái (m)<input id="demoRoofWidth" type="text" inputmode="decimal" value="8" required></label>
+          <label>Chiều sâu mái (m)<input id="demoRoofDepth" type="text" inputmode="decimal" value="7,5" required></label>
+          <label>Hướng mặt trước
+            <select id="demoAzimuth">
+              <option value="0">Bắc</option><option value="45">Đông Bắc</option>
+              <option value="90">Đông</option><option value="135">Đông Nam</option>
+              <option value="180" selected>Nam</option><option value="225">Tây Nam</option>
+              <option value="270">Tây</option><option value="315">Tây Bắc</option>
+            </select>
+          </label>
+          <label>Độ dốc mái (°)<input id="demoTilt" type="text" inputmode="decimal" value="18" required></label>
+          <label>Số tấm muốn lắp<input id="demoPanelCount" type="number" min="0" max="60" step="1" value="12" required></label>
+          <label data-annex-position hidden>Vị trí mái phụ
+            <select id="demoAnnexPosition">
+              <option value="right">Bên phải</option><option value="left">Bên trái</option><option value="back">Phía sau</option>
+            </select>
+          </label>
+        </form>
+        <div class="demo-roof-summary" id="demoRoofSummary"></div>
+        <div class="demo-roof-toolbar">
+          <button class="demo-plan-add" type="button" id="demoAddPanel" aria-pressed="false">＋ Tấm pin mới</button>
+          <button type="button" id="demoAutoPanels" title="Tính lại toàn bộ vị trí trên mái">Xếp lại</button>
+          <button type="button" id="demoBalanceCurrentRoof" title="Cân tấm giữa hai mặt mái hoặc giữa các hàng">Cân tấm trên mái này</button>
+          <button type="button" id="demoRotatePanel" disabled>Xoay tấm</button>
+          <button type="button" id="demoRemovePanel" disabled>Gỡ tấm</button>
+          <button type="button" id="demoClearRoof" disabled>Dọn mái</button>
+        </div>
+        <p class="demo-muted demo-roof-hint" id="demoRoofHint">Tấm pin tự xếp theo kích thước mái, số lượng và mẫu đã chọn trong <b>Cấu hình hệ thống</b>. Kéo tấm trên bản vẽ để đổi vị trí hoặc bấm <b>Tấm pin mới</b> rồi chạm vào mái để đặt.</p>
+        <div class="demo-roof-stage">
+          <div class="demo-roof-board" id="demoRoofBoard" role="group" aria-label="Bản vẽ mái nhìn từ trên" aria-describedby="demoRoofHint">
+            <div class="demo-roof-ridge" id="demoRoofRidge" hidden></div>
+            <div class="demo-panel-ghost" id="demoPanelGhost" hidden></div>
+          </div>
+          <span class="demo-roof-front" id="demoRoofFront"></span>
+        </div>
+        <p id="demoRoofMessage" class="demo-muted demo-roof-message" role="status"></p>
+        </div>
+        <a class="demo-plan-view" href="#demoSceneTitle">Xem mô hình 3D ↓</a>
+      </details>
+
+      <section class="demo-scene" aria-labelledby="demoSceneTitle">
+        <div class="demo-scene-head">
+          <div><h2 id="demoSceneTitle">Mái nhà và giàn pin</h2><p id="demoSceneMeta"></p></div>
+          <div class="demo-rotation" role="group" aria-label="Góc nhìn mô hình">
+            <button type="button" data-rotate="-1" aria-label="Xoay sang trái" title="Xoay sang trái">↶</button>
+            <button type="button" data-rotate="1" aria-label="Xoay sang phải" title="Xoay sang phải">↷</button>
+          </div>
+        </div>
+        <canvas id="demoCanvas" width="720" height="380" role="img" aria-label="Mô hình 3D mái nhà có các tấm pin mặt trời">Mô hình mái nhà được mô tả trong cấu hình thiết bị.</canvas>
+        <div class="demo-time">
+          <button type="button" id="demoPlay" aria-pressed="false">Chạy 24 giờ</button>
+          <button type="button" id="demoWeatherMotion" aria-pressed="true">Hiệu ứng thời tiết</button>
+          <label for="demoHour">Giờ mặt trời <output id="demoHourLabel" for="demoHour">12:00</output></label>
+          <input id="demoHour" type="range" min="0" max="23" step="1" value="12">
+        </div>
+        <dl class="demo-hourly" id="demoHourStats"></dl>
+      </section>
+
+      <section class="demo-report demo-system" aria-labelledby="demoSystemTitle">
+        <div class="demo-system-head">
+          <h2 id="demoSystemTitle">Dòng điện trong hệ thống</h2>
+          <span id="demoFlowHour" class="demo-roof-result"></span>
+        </div>
+        <p class="demo-muted">Công suất trung bình trong giờ đang chọn.</p>
+        <div class="demo-flow-diagram" aria-label="Sơ đồ mô phỏng dòng năng lượng">
+          <div class="demo-flow-node" data-area="pv"><strong>Tấm pin</strong><span id="demoFlowPv"></span></div>
+          <div class="demo-flow-link" data-flow="pv"></div>
+          <div class="demo-flow-node" data-area="inverter"><strong>Cụm biến tần</strong><span id="demoFlowInverter"></span></div>
+          <div class="demo-flow-link" data-flow="ac"></div>
+          <div class="demo-flow-node" data-area="battery"><strong>Pin lưu trữ</strong><span id="demoFlowBattery"></span></div>
+          <div class="demo-flow-link" data-flow="battery"></div>
+          <div class="demo-flow-node" data-area="unused"><strong>Điện dư chưa dùng</strong><span id="demoFlowUnused"></span></div>
+          <div class="demo-flow-link" data-flow="unused"></div>
+          <div class="demo-flow-node demo-flow-hub" data-area="hub"><strong>Điều phối AC</strong><span id="demoFlowHub"></span></div>
+          <div class="demo-flow-link" data-flow="grid"></div>
+          <div class="demo-flow-node" data-area="grid"><strong>Lưới điện</strong><span id="demoFlowGrid"></span></div>
+          <div class="demo-flow-link" data-flow="load"></div>
+          <div class="demo-flow-node" data-area="load"><strong>Tải tiêu thụ</strong><span id="demoFlowLoad"></span></div>
+        </div>
+        <dl id="demoFlowStats" class="demo-flow-stats">
+          <div><dt>PV → biến tần</dt><dd id="demoFlowPvPower"></dd></div>
+          <div><dt>Biến tần → AC</dt><dd id="demoFlowAcPower"></dd></div>
+          <div><dt>Sạc pin</dt><dd id="demoFlowChargePower"></dd></div>
+          <div><dt>Xả pin</dt><dd id="demoFlowDischargePower"></dd></div>
+          <div><dt>Điện từ lưới</dt><dd id="demoFlowImportPower"></dd></div>
+          <div><dt>Phát lên lưới</dt><dd id="demoFlowExportPower"></dd></div>
+        </dl>
+        <p id="demoInverterHourly" class="demo-muted"></p>
+        <details class="demo-details" open>
+          <summary>Phân string và biến tần</summary>
+          <p id="demoStringNote" class="demo-muted"></p>
+          <div class="demo-table-scroll" role="region" aria-label="Bảng phân string" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">String</th><th scope="col">Mặt mái</th><th scope="col">Số tấm</th><th scope="col">Biến tần mô phỏng</th></tr></thead>
+              <tbody id="demoStringRows"></tbody>
+            </table>
+          </div>
+          <p id="demoBankNote" class="demo-muted"></p>
+        </details>
+        <p class="demo-muted">Sơ đồ dùng để so sánh mô phỏng. Khi thiết kế thực tế cần kiểm tra thông số MPPT, điện áp và khả năng ghép song song của từng thiết bị.</p>
+      </section>
+
+      <section class="demo-report" aria-labelledby="demoReportTitle">
+        <h2 id="demoReportTitle">Kết quả mô phỏng trong ngày</h2>
+        <dl class="demo-totals" id="demoTotals"></dl>
+        <div class="demo-legend" aria-hidden="true">
+          <span class="demo-pv-key">Sản lượng PV</span><span class="demo-load-key">Tải tiêu thụ</span>
+          <span class="demo-grid-key">Điện từ lưới</span>
+        </div>
+        <p class="demo-chart-axis" id="demoChartAxis"></p>
+        <div id="demoChart" class="demo-chart" aria-hidden="true"></div>
+        <p class="demo-muted" id="demoBalance"></p>
+        <details class="demo-details">
+          <summary>Bảng kết quả từng giờ</summary>
+          <div class="demo-table-scroll" role="region" aria-label="Bảng dữ liệu mô phỏng" tabindex="0">
+            <table>
+              <caption>Dòng năng lượng mỗi giờ (kWh), dung lượng pin còn lại (%)</caption>
+              <thead><tr><th scope="col">Giờ</th><th scope="col">PV</th><th scope="col">Tải</th><th scope="col">Sạc</th><th scope="col">Xả</th><th scope="col">Lấy từ lưới</th><th scope="col">Điện dư</th><th scope="col">Phát lên lưới</th><th scope="col">Mức pin</th></tr></thead>
+              <tbody id="demoRows"></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="demo-details">
+          <summary>Giả định mô phỏng</summary>
+          <p>Ngày đại diện giữa tháng, theo giờ mặt trời của khu vực đã chọn. Bức xạ và nhiệt độ lấy từ kịch bản giả lập. Tải nhà giả lập có giờ thấp điểm và các đỉnh sáng, trưa, tối. Tổn hao hệ DC 6%, hiệu suất biến tần 97%, hiệu suất sạc và xả 95% mỗi chiều, dung lượng dự phòng 10%. Giới hạn sạc/xả lấy theo mức thấp hơn giữa công suất biến tần và 0,5 kW cho mỗi kWh dung lượng. Pin chỉ sạc bằng điện mặt trời dư.</p>
+          <p>Kết quả dùng để so sánh phương án sơ bộ. Sản lượng được tính theo số tấm đã đặt và hướng từng mặt mái. Mô hình bỏ qua che bóng, khả năng chịu tải của mái, kiểm tra chuỗi MPPT, khả năng tương thích thiết bị và dữ liệu thời tiết đo thực tế.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+<main class="wrap demo-unavailable" id="solarDemoOff" aria-labelledby="demoOffTitle">
+  <h1 id="demoOffTitle" tabindex="-1">Demo 3D đang tạm tắt</h1>
+  <p>Bạn có thể dùng công cụ tư vấn để ước tính nhu cầu lưu trữ.</p>
+  <a class="demo-button" href="/tuvan">Mở trang tư vấn</a>
+</main>
+
+<section class="wrap subpage-contact" id="contactCtaCard" aria-labelledby="ctaTitle" hidden>
+  <div class="card contact-cta">
+    <div class="cta-head">
+      <h2 id="ctaTitle">Liên hệ ngay để được tư vấn &amp; khảo sát miễn phí</h2>
+      <p id="ctaSubtitle">Gọi trực tiếp hoặc kết nối qua Zalo để nhận báo giá chi tiết và phương án lắp đặt phù hợp nhất.</p>
+      <p class="cta-addr" id="ctaAddress" hidden></p>
+    </div>
+    <ul class="cta-list" id="ctaList" hidden></ul>
+  </div>
+</section>
+
+<footer class="site-footer"><div class="wrap" id="demoCompany">Công Ty TNHH Mai Sơn Solar</div></footer>
+<script src="/js/site-theme.js?v=37"></script>
+<script src="/js/site-contact.js"></script>
+<script src="/js/live-updates.js?v=1"></script>
+<script src="/js/solar-model.js"></script>
+<script src="/js/solar-roof.js"></script>
+<script src="/js/solar-roof-planner.js?v=2"></script>
+<script src="/js/solar-scene.js"></script>
+<script src="/js/solar-demo.js?v=3"></script>
+</body>
+</html>
