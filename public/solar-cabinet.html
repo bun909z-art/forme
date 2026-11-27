@@ -7,7 +7,7 @@
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=2">
 </head>
 <body>
 <header class="topbar">
@@ -47,7 +47,50 @@
         <dl id="cabinetMetrics" class="cabinet-metrics"></dl>
         <h3>Điểm cần xử lý</h3>
         <ul id="cabinetChecks" class="cabinet-checks"></ul>
-        <p class="cabinet-muted">Phạm vi gồm PV DC, nhánh AC hòa lưới và tùy chọn pin DC. EPS, ATS, tủ tổng và phối hợp bảo vệ toàn hệ thống cần bản thiết kế riêng.</p>
+        <p class="cabinet-muted">Phạm vi gồm PV DC, nhánh AC hòa lưới, pin DC và ATS chuyển nguồn cho tải ưu tiên. Tủ tổng, kiểm tra nhiệt và phối hợp bảo vệ toàn hệ thống cần hồ sơ riêng.</p>
+      </section>
+      <section class="card cabinet-section cabinet-editor" id="cabinetEditor">
+        <div class="cabinet-row">
+          <h2>Mô phỏng tủ và đi dây 3D</h2>
+          <button class="cabinet-button secondary" id="cabinetExpand" type="button">Toàn màn hình</button>
+        </div>
+        <div class="cabinet-editor-bar" role="group" aria-label="Chế độ chỉnh sửa">
+          <button type="button" class="cabinet-chip" id="cabinetDeviceMode" aria-pressed="true">Bố trí thiết bị</button>
+          <button type="button" class="cabinet-chip" id="cabinetWireMode" aria-pressed="false">Đi dây</button>
+          <button type="button" class="cabinet-chip" id="cabinetResetLayout">Đặt lại bố trí</button>
+        </div>
+        <div class="cabinet-editor-select" id="cabinetDeviceControls">
+          <label for="cabinetDevice">Thiết bị</label>
+          <select id="cabinetDevice"></select>
+        </div>
+        <div class="cabinet-editor-select" id="cabinetWireControls" hidden>
+          <label for="cabinetWire">Tuyến dây</label>
+          <select id="cabinetWire"></select>
+          <label class="cabinet-show-wires"><input type="checkbox" id="cabinetShowAll"> Hiện mọi tuyến</label>
+        </div>
+        <canvas id="cabinetModel" width="880" height="680" role="img" aria-label="Mô hình tủ điện 3D có thể xoay, di chuyển linh kiện và chỉnh điểm dẫn dây"></canvas>
+        <div class="cabinet-editor-bar" id="cabinetViewControls" role="group" aria-label="Góc nhìn mô hình">
+          <button type="button" class="cabinet-chip" data-view="left" aria-label="Xoay tủ sang trái">↶</button>
+          <button type="button" class="cabinet-chip" data-view="right" aria-label="Xoay tủ sang phải">↷</button>
+          <button type="button" class="cabinet-chip" data-view="zoomIn" aria-label="Phóng to">+</button>
+          <button type="button" class="cabinet-chip" data-view="zoomOut" aria-label="Thu nhỏ">−</button>
+          <button type="button" class="cabinet-chip" data-view="home">Góc nhìn gốc</button>
+        </div>
+        <div class="cabinet-editor-bar" id="cabinetMoveControls" role="group" aria-label="Di chuyển đối tượng đang chọn">
+          <span>Di chuyển</span>
+          <button type="button" class="cabinet-chip" data-move="-1,0" aria-label="Di chuyển qua trái">←</button>
+          <button type="button" class="cabinet-chip" data-move="0,-1" aria-label="Di chuyển lên">↑</button>
+          <button type="button" class="cabinet-chip" data-move="0,1" aria-label="Di chuyển xuống">↓</button>
+          <button type="button" class="cabinet-chip" data-move="1,0" aria-label="Di chuyển qua phải">→</button>
+        </div>
+        <div class="cabinet-editor-bar cabinet-ats-positions" id="cabinetAtsPositions" role="group" aria-label="Vị trí mô phỏng ATS" hidden>
+          <span>Chuyển nguồn</span>
+          <button type="button" class="cabinet-chip" data-position="I" aria-pressed="true">I · EVN</button>
+          <button type="button" class="cabinet-chip" data-position="0" aria-pressed="false">0 · Tách nguồn</button>
+          <button type="button" class="cabinet-chip" data-position="II" aria-pressed="false">II · EPS</button>
+        </div>
+        <p class="cabinet-muted" id="cabinetEditorStatus" role="status"></p>
+        <p class="cabinet-muted">Kéo nền để xoay tủ. Vị trí chân thực tế, thanh trung tính, khoảng cách an toàn và bán kính uốn cần kiểm tra theo thiết bị khi triển khai.</p>
       </section>
       <section class="card cabinet-section">
         <div class="cabinet-row">
@@ -55,6 +98,10 @@
           <button class="cabinet-button secondary" type="button" id="cabinetDxf">Tải DXF</button>
         </div>
         <figure><div class="cabinet-figure"><canvas id="cabinetSchematic" role="img" aria-label="Sơ đồ một sợi của nhánh PV, hòa lưới, pin tùy chọn và chống sét"></canvas></div><figcaption>Sơ đồ một sợi nguyên lý. Ký hiệu SPD là nhánh song song nối PE. Các tuyến MPPT độc lập.</figcaption></figure>
+        <figure id="cabinetAtsFigure" hidden>
+          <div class="cabinet-figure cabinet-wide"><canvas id="cabinetAtsSchematic" role="img" aria-label="Sơ đồ nguyên lý ATS với nguồn EVN, nguồn BACKUP/EPS, GRID inverter, tải ưu tiên và PE"></canvas></div>
+          <figcaption id="cabinetAtsCaption"></figcaption>
+        </figure>
         <figure><div class="cabinet-figure cabinet-portrait"><canvas id="cabinetFront" role="img" aria-label="Mặt trước tủ điện với các ray DIN bố trí theo vùng PV, AC, pin và PE"></canvas></div><figcaption id="cabinetDimensions"></figcaption></figure>
       </section>
       <section class="card cabinet-section">
@@ -85,6 +132,8 @@
     <ul>
       <li><a href="https://webstore.iec.ch/en/publication/110893">IEC 62548-1 · Dàn PV</a></li>
       <li><a href="https://webstore.iec.ch/en/publication/65748">IEC 60364-7-712 · Lắp đặt hệ thống PV</a></li>
+      <li><a href="https://webstore.iec.ch/en/publication/90494">IEC 60947-6-1 · Thiết bị chuyển nguồn</a></li>
+      <li><a href="https://www.se.com/us/en/download/document/ASC-DB-NCTS/">ASCO · Lựa chọn cấu hình dây trung tính ATS</a></li>
       <li><a href="https://www.electrical-installation.org/enwiki/Calculation_of_voltage_drop_in_steady_load_conditions">Schneider Electric · Công thức sụt áp</a></li>
       <li><a href="https://static.longi.com/20_L_Gi_LE_PM_T_PMD_059_F130_LR_5_54_HTH_415_435_M_30_30_and_15_Frame_Explorer_DG_V17_2ccb21ba87.pdf">Tấm pin mẫu LONGi LR5-54HTH-420M</a></li>
       <li><a href="https://www.deyeinverter.com/deyeinverter/2024/07/23/datasheet_sun-3.6-6k-sg03lp1_240722_en.pdf">Biến tần mẫu Deye SUN-5K-SG03LP1-EU</a></li>
@@ -97,7 +146,9 @@
 </main>
 <script src="/js/site-theme.js?v=38"></script>
 <script src="/js/live-updates.js?v=2"></script>
-<script src="/js/cabinet-drawing.js"></script>
-<script src="/js/solar-cabinet.js"></script>
+<script src="/js/cabinet-plan.js"></script>
+<script src="/js/cabinet-drawing.js?v=2"></script>
+<script src="/js/cabinet-3d.js"></script>
+<script src="/js/solar-cabinet.js?v=2"></script>
 </body>
 </html>

@@ -62,27 +62,100 @@
     return drawing;
   }
 
-  function front(layout) {
+  function atsSchematic(result) {
+    const drawing = sheet(960, 470);
+    if (!result.ats) return drawing;
+    const { rect, line, text } = drawing;
+    const names = result.input.phase === 3 ? ['A', 'B', 'C', 'N'] : ['L', 'N'];
+    text(22, 29, 'SO DO NGUYEN LY ATS ' + result.input.phase + ' PHA / ' + result.ats.poles + 'P', 18);
+    const block = (x, y, w, h, title, detail) => {
+      rect(x, y, w, h, 'AC');
+      text(x + 9, y + 22, title, 13, 'AC');
+      if (detail) text(x + 9, y + 40, detail, 10, 'AC');
+    };
+    block(23, 105, 99, 62, 'EVN', 'Nguon I');
+    block(23, 265, 132, 64, 'BACKUP / EPS', 'Nguon II');
+    block(278, 105, 135, 66, 'QF-EVN', 'Bao ve nguon I');
+    block(278, 265, 135, 66, 'QF-EPS', 'Bao ve nguon II');
+    block(508, 92, 164, 255, 'ATS I - 0 - II', 'Chuyen ho / co lien dong');
+    block(750, 186, 88, 70, 'QF-LOAD', 'Nhanh tai');
+    block(866, 186, 82, 70, 'TAI UU TIEN', result.ats.loadAmps + ' A');
+    block(298, 45, 150, 47, 'QF-GRID', 'GRID inverter');
+    block(726, 45, 208, 47, 'DEN BAO VI TRI ATS', 'I (do) / 0 (vang) / II (xanh)');
+    names.forEach((name, pole) => {
+      const step = pole * 10;
+      const y1 = 122 + step, y2 = 281 + step, out = 204 + step;
+      const tap = 173 + pole * 19;
+      line(122, y1, 278, y1, 'AC');
+      line(413, y1, 508, y1, 'AC');
+      line(155, y2, 278, y2, 'AC');
+      line(413, y2, 508, y2, 'AC');
+      line(672, out, 750, out, 'AC');
+      line(838, out, 866, out, 'AC');
+      line(tap, y1, tap, 55 + step, 'AC');
+      line(tap, 55 + step, 298, 55 + step, 'AC');
+      rect(tap - 1.3, y1 - 1.3, 2.6, 2.6, 'AC');
+      text(479, y1 - 2, name, 9, 'AC');
+      text(479, y2 - 2, name, 9, 'AC');
+      text(720, out - 2, name, 9, 'AC');
+    });
+    text(525, 174, 'I: EVN  /  II: EPS', 12, 'AC');
+    text(525, 197, '0: tach hai nguon', 12, 'AC');
+    text(525, 225, 'N chuyen cung ATS', 11, 'AC');
+    text(525, 255, 'Khong ghep I va II', 11, 'AC');
+    for (let x = 645; x < 726; x += 12) line(x, 69, Math.min(x + 6, 726), 69, 'FRAME');
+    for (let y = 69; y < 92; y += 9) line(645, y, 645, Math.min(y + 5, 92), 'FRAME');
+    line(580, 347, 580, 369, 'PE');
+    line(448, 369, 721, 369, 'PE');
+    text(722, 371, 'PE / NOI VO', 10, 'PE');
+    text(24, 406, 'Khoi PV, BAT va SPD: xem ban so do mot soi.', 12);
+    text(24, 428, 'Ky hieu cong logic. Chan ATS, trung tinh, RCD, bao ve va mach den xac minh theo model.', 11);
+    text(24, 449, 'PE lien tuc, khong qua tiep diem chuyen nguon. Vi tri 0 co the lam gian doan tai.', 11, 'PE');
+    return drawing;
+  }
+
+  function front(result, drawWires = false) {
+    const layout = result.layout;
+    const model = CabinetPlan.create(result);
+    const placement = result.plan || { devices: {}, wires: {} };
     const drawing = sheet(layout.width + 50, layout.height + 70);
     const { rect, line, text } = drawing;
-    const left = 25, top = 40, railLeft = 58, pitch = 17.5;
+    const left = 25, top = 40, railLeft = left + CabinetPlan.railX, pitch = CabinetPlan.pitch;
     rect(left, top, layout.width, layout.height);
-    text(left, 24, 'MAT TU - BO TRI THAM KHAO', 16);
-    rect(left + 16, top + 17, layout.width - 32, layout.height - 34);
+    text(left, 24, drawWires ? 'MAT TU - TUYEN DAY THAM KHAO' : 'MAT TU - BO TRI THAM KHAO', 16);
+    rect(left + 8, top + 10, layout.width - 16, layout.height - 20);
     layout.rails.forEach((rail, index) => {
-      const layer = { 'PV DC': 'PV', 'GRID AC': 'AC', 'BAT DC': 'BAT', PE: 'PE' }[rail.group] || 'FRAME';
-      const y = top + 54 + index * 115;
-      text(railLeft, y, rail.group, 13, layer);
-      rect(railLeft, y + 15, layout.capacity * pitch, 55, layer);
-      for (let i = 1; i < layout.capacity; i++) line(railLeft + i * pitch, y + 60, railLeft + i * pitch, y + 70, layer);
-      for (const device of rail.devices) {
-        const x = railLeft + device.start * pitch;
-        rect(x, y + 16, device.modules * pitch - 1, 42, layer);
-        const label = device.modules <= 2 ? device.label.split('-')[0] : device.label;
-        text(x + 2, y + 41, label, device.modules === 1 ? 6 : 10, layer);
-      }
-      text(railLeft + layout.capacity * pitch + 7, y + 48, rail.used + '/' + layout.capacity, 10, layer);
+      const layer = { 'PV DC': 'PV', 'GRID AC': 'AC', 'ATS AC': 'AC', 'BAT DC': 'BAT', PE: 'PE' }[rail.group] || 'FRAME';
+      const y = top + CabinetPlan.railY(index);
+      text(railLeft, y - 8, rail.group, 12, layer);
+      rect(railLeft, y + 12, layout.capacity * pitch, 25, layer);
+      for (let i = 1; i < layout.capacity; i++) line(railLeft + i * pitch, y + 29, railLeft + i * pitch, y + 37, layer);
     });
+    if (drawWires) {
+      for (const link of model.links) {
+        const { points } = CabinetPlan.wire(model, placement, link);
+        for (let index = 1; index < points.length; index++) {
+          const from = points[index - 1], to = points[index];
+          const layer = link.cores[0] === 'PE' ? 'PE' : link.cores[0] === '+' ? 'PV' : 'AC';
+          line(left + from.x, top + from.y, left + to.x, top + to.y, layer);
+        }
+      }
+    }
+    for (const device of model.devices) {
+      const { x, y, w, h } = CabinetPlan.bounds(model, device, placement);
+      const layer = { 'PV DC': 'PV', 'GRID AC': 'AC', 'ATS AC': 'AC', 'BAT DC': 'BAT', PE: 'PE' }[device.group];
+      rect(left + x, top + y, w, h, layer);
+      text(left + x + 2, top + y + 27, device.modules <= 2 ? device.label.split('-')[0] : device.label,
+        device.modules === 1 ? 6 : 10, layer);
+    }
+    if (drawWires) {
+      for (const [id, point] of Object.entries(model.virtual)) {
+        if (!model.links.some(link => link.from === id || link.to === id)) continue;
+        const label = { evn: 'EVN', grid: 'GRID INV', eps: 'BACKUP/EPS', load: 'TAI UU TIEN',
+          inverter: 'PV INVERTER', array: 'DAN PV', battery: 'PIN DC', earth: 'PE' }[id];
+        text(left + point.x - 18, top + point.y, label, 10);
+      }
+    }
     text(left + 18, drawing.height - 12, layout.width + ' x ' + layout.height + ' x ' + layout.depth + ' mm', 13);
     return drawing;
   }
@@ -162,7 +235,9 @@
   }
 
   function saveDxf(result) {
-    download(toDxf([schematic(result), front(result.layout)], result.checks.some(item => item.level === 'error')),
+    const sheets = [schematic(result), front(result), front(result, true)];
+    if (result.ats) sheets.splice(1, 0, atsSchematic(result));
+    download(toDxf(sheets, result.checks.some(item => item.level === 'error')),
       'application/dxf', 'tu-dien-solar.dxf');
   }
 
@@ -180,5 +255,5 @@
     download(JSON.stringify(record, null, 2), 'application/json;charset=utf-8', 'phuong-an-' + record.id.slice(0, 8) + '.json');
   }
 
-  window.CabinetDrawing = { schematic, front, paint, saveCsv, saveDxf, saveDesign };
+  window.CabinetDrawing = { schematic, atsSchematic, front, paint, saveCsv, saveDxf, saveDesign };
 })();

@@ -80,7 +80,7 @@
       new Date(record.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
     const metrics = document.createElement('p');
     const m = record.result.metrics;
-    metrics.textContent = m.pvKw + ' kWp · ' + m.strings + ' string · Voc lạnh ' + m.vocCold + ' V · Dòng AC ' + m.acDesign + ' A';
+    metrics.textContent = m.pvKw + ' kWp · ' + m.strings + ' string · Voc lạnh ' + m.vocCold + ' V · Dòng AC ' + m.acDesign + ' A' + (record.result.ats ? ' · ATS ' + record.result.ats.poles + 'P' : '');
     const errors = document.createElement('ul');
     for (const check of record.result.checks) {
       const li = document.createElement('li');
@@ -124,7 +124,18 @@
     const json = button('Tải hồ sơ JSON');
     json.onclick = () => CabinetDrawing.saveDesign(record);
     actions.append(save, dxf, csv, json, remove);
-    wrap.append(title, header, metrics, errors, field('Trạng thái', status), field('Ghi chú kỹ thuật', note), actions);
+    const preview = document.createElement('details');
+    const previewTitle = document.createElement('summary');
+    const canvas = document.createElement('canvas');
+    preview.className = 'adm-cabinet-preview';
+    previewTitle.textContent = 'Xem bố trí và tuyến dây đã gửi';
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Mặt tủ và tuyến dây trong hồ sơ của khách');
+    preview.append(previewTitle, canvas);
+    preview.addEventListener('toggle', () => {
+      if (preview.open) CabinetDrawing.paint(canvas, CabinetDrawing.front(record.result, true));
+    });
+    wrap.append(title, header, metrics, errors, preview, field('Trạng thái', status), field('Ghi chú kỹ thuật', note), actions);
     return wrap;
   }
 

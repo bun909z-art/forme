@@ -5,10 +5,12 @@
   const form = $('cabinetForm');
   const fields = $('cabinetFields');
   const value = new Intl.NumberFormat('vi-VN');
+  const draftKey = 'mai-son-cabinet-draft-v1';
   const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
   const reading = (n, unit) => n === null ? 'Ngoài dải khảo sát' : value.format(n) + ' ' + unit;
   let sample;
   let current;
+  let draft;
   let enabled = true;
   let generation = 0;
 
@@ -23,7 +25,7 @@
   function setFields(data) {
     for (const [heading, entries] of Object.entries(data)) {
       const group = document.createElement('details');
-      group.open = fields.childElementCount < 3;
+      group.open = fields.childElementCount === 0 || heading.startsWith('ATS');
       const title = document.createElement('summary');
       title.textContent = heading;
       const grid = document.createElement('div');
@@ -36,7 +38,7 @@
         if (key === 'phase') {
           input.add(new Option('Một pha', '1'));
           input.add(new Option('Ba pha', '3'));
-        } else if (key === 'battery') {
+        } else if (min === undefined) {
           row.className = 'cabinet-checkbox';
           input.type = 'checkbox';
           row.prepend(input);
@@ -47,7 +49,7 @@
           input.step = integer ? '1' : 'any';
           input.required = true;
         }
-        if (key !== 'battery') row.append(input);
+        if (input.type !== 'checkbox') row.append(input);
         grid.append(row);
       }
       group.append(title, grid);
@@ -55,21 +57,25 @@
     }
   }
 
-  function syncBattery() {
-    for (const field of form.querySelectorAll('input[name^="bat"]')) {
-      if (field.name === 'battery') continue;
-      field.disabled = !form.elements.battery.checked;
-      field.closest('label').hidden = field.disabled;
+  function syncOptionalFields() {
+    for (const [toggle, prefix] of [['battery', 'bat'], ['ats', 'ats']]) {
+      for (const field of form.querySelectorAll('input[name^="' + prefix + '"]')) {
+        if (field.name === toggle) continue;
+        field.disabled = !form.elements[toggle].checked;
+        field.closest('label').hidden = field.disabled;
+      }
     }
   }
 
-  function loadSample() {
+  function loadInputs(saved) {
     for (const [key, val] of Object.entries(sample)) {
       const input = form.elements[key];
-      if (input.type === 'checkbox') input.checked = val;
-      else input.value = val;
+      const desired = saved?.[key];
+      const restored = typeof desired === typeof val ? desired : val;
+      if (input.type === 'checkbox') input.checked = restored;
+      else input.value = restored;
     }
-    syncBattery();
+    syncOptionalFields();
   }
 
   function render(result) {
@@ -85,6 +91,8 @@
       ['Cáp PV theo sụt áp', reading(m.dcCable.size, 'mm²') + (m.dcCable.size ? ' · ' + reading(m.dcCable.drop, '%') : '')],
       ['Cáp AC theo sụt áp', reading(m.acCable.size, 'mm²') + (m.acCable.size ? ' · ' + reading(m.acCable.drop, '%') : '')]
     ];
+    if (result.ats) pairs.push(['Tải ưu tiên qua ATS', reading(result.ats.loadAmps, 'A') + ' · ' + result.ats.poles + 'P'],
+      ['Cấp ATS tham chiếu', reading(result.ats.rating, 'A')]);
     if (result.battery) pairs.push(['Cáp pin theo sụt áp', reading(result.battery.size, 'mm²') +
       (result.battery.size ? ' · ' + reading(result.battery.drop, '%') : '')]);
     $('cabinetMetrics').replaceChildren(...pairs.map(([label, number]) => {
@@ -115,7 +123,25 @@
     $('cabinetTotal').textContent = result.priced ? 'Tạm tính ' + money.format(result.total) +
       ' · đã có giá ' + result.priced + '/' + result.bom.length + ' hạng mục' : 'Chưa có đơn giá vật tư.';
     CabinetDrawing.paint($('cabinetSchematic'), CabinetDrawing.schematic(result));
-    CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(layout));
+    $('cabinetAtsFigure').hidden = !result.ats;
+    if (result.ats) {
+      CabinetDrawing.paint($('cabinetAtsSchematic'), CabinetDrawing.atsSchematic(result));
+      $('cabinetAtsCaption').textContent = 'ATS ' + result.ats.poles + 'P · ' +
+        (result.input.phase === 3 ? 'A, B, C, N' : 'L, N') +
+        ' · Nguồn I EVN, nguồn II BACKUP/EPS. Cổng GRID inverter tách khỏi đầu ra tải ưu tiên.';
+    }
+    try { result.plan = CabinetPlan.sanitize(CabinetPlan.create(result), draft); }
+    catch { result.plan = CabinetPlan.sanitize(CabinetPlan.create(result)); }
+    CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(result));
+    function saveDraft() {
+      try { localStorage.setItem(draftKey, JSON.stringify({ input: result.input, plan: result.plan })); } catch {}
+    }
+    saveDraft();
+    Cabinet3D.mount($('cabinetModel'), result, plan => {
+      result.plan = draft = plan;
+      saveDraft();
+      CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(result));
+    });
     $('cabinetDimensions').textContent = 'Vỏ tham khảo ' + layout.width + ' × ' + layout.height + ' × ' + layout.depth +
       ' mm · ' + layout.usedModules + '/' + (layout.rails.length * layout.capacity) + ' vị trí DIN đã dùng.';
     $('cabinetSendStatus').textContent = '';
@@ -145,14 +171,29 @@
   form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
   form.addEventListener('input', event => {
     ++generation;
-    if (event.target.name === 'battery') syncBattery();
+    if (event.target.type === 'checkbox') syncOptionalFields();
+    if (event.target.name === 'phase') {
+      const volts = form.elements.voltage;
+      if (event.target.value === '3' && volts.value === '230') volts.value = '400';
+      if (event.target.value === '1' && volts.value === '400') volts.value = '230';
+    }
     $('cabinetCalculate').disabled = false;
     $('cabinetInputStatus').textContent = 'Đã thay đổi thông số. Tính lại để cập nhật phương án.';
     $('cabinetResults').hidden = true;
     current = null;
   });
   form.addEventListener('invalid', event => { event.target.closest('details').open = true; }, true);
-  $('cabinetSample').onclick = () => { loadSample(); form.requestSubmit(); };
+  $('cabinetSample').onclick = () => { draft = undefined; loadInputs(); form.requestSubmit(); };
+  $('cabinetExpand').hidden = !document.fullscreenEnabled;
+  $('cabinetExpand').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await $('cabinetEditor').requestFullscreen();
+    } catch (err) { $('cabinetEditorStatus').textContent = err.message; }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    $('cabinetExpand').textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  });
   $('cabinetDxf').onclick = () => { if (current) CabinetDrawing.saveDxf(current); };
   $('cabinetCsv').onclick = () => { if (current) CabinetDrawing.saveCsv(current); };
   $('cabinetSend').addEventListener('submit', async event => {
@@ -163,7 +204,7 @@
     button.disabled = true;
     try {
       const data = Object.fromEntries(new FormData(contact));
-      const { id } = await request('/api/cabinet/designs', { input: current.input, revision: current.revision, ...data });
+      const { id } = await request('/api/cabinet/designs', { input: current.input, revision: current.revision, plan: current.plan, ...data });
       $('cabinetSendStatus').textContent = 'Đã gửi. Mã phương án ' + id.slice(0, 8).toUpperCase() + '.';
       contact.reset();
     } catch (err) {
@@ -177,7 +218,14 @@
       if (!enabled || sample) return;
       sample = data.sample;
       setFields(data.fields);
-      loadSample();
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(draftKey)); } catch {}
+      draft = saved?.plan;
+      loadInputs(saved?.input);
+      if (!form.checkValidity()) {
+        draft = undefined;
+        loadInputs();
+      }
       $('cabinetNotice').hidden = true;
       $('cabinetWorkspace').hidden = false;
       form.requestSubmit();

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const store = require('../lib/store');
 const model = require('../lib/solar-cabinet');
+const CabinetPlan = require('../public/js/cabinet-plan');
 const { sendJson, readJsonBody, requireAdmin } = require('../lib/http-helpers');
 
 const designsFile = path.join(__dirname, '..', 'data', 'cabinet-designs.json');
@@ -76,6 +77,8 @@ async function handleCabinetPublic(req, res, pathname, method) {
     sendJson(res, 409, { error: 'Cấu hình vật tư vừa thay đổi. Tính lại phương án trước khi gửi.' });
     return true;
   }
+  try { result.plan = CabinetPlan.sanitize(CabinetPlan.create(result), body.plan); }
+  catch (err) { sendJson(res, 400, { error: err.message }); return true; }
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, 100) : '';
   const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 25) : '';
   const project = typeof body.project === 'string' ? body.project.trim().slice(0, 160) : '';
@@ -87,6 +90,7 @@ async function handleCabinetPublic(req, res, pathname, method) {
   const saved = rows.find(row => row.phone.replace(/\D/g, '') === phone.replace(/\D/g, '') &&
     row.name === name && row.project === project && row.result.revision === result.revision &&
     JSON.stringify(row.result.input) === JSON.stringify(input) &&
+    JSON.stringify(row.result.plan) === JSON.stringify(result.plan) &&
     Date.now() - Date.parse(row.createdAt) < 120000);
   if (saved) {
     sendJson(res, 200, { id: saved.id });

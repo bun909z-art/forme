@@ -69,3 +69,41 @@ test('estimates include only priced items and retain a configuration revision', 
   assert.equal(result.priced, 1);
   assert.equal(result.total, 500000);
 });
+
+test('ATS follows 2P or 4P and compares backup load against the EPS and breaker ratings', () => {
+  const one = run({ ats: true, atsKw: 3, atsEpsKw: 5, atsEpsAmps: 20, atsEpsBreaker: 20 });
+  assert.deepEqual(one.ats, { poles: 2, loadAmps: 14.49, rating: 16, epsBreaker: 16 });
+  assert(one.bom.some(item => item.key === 'atsGrid'));
+  assert(one.bom.some(item => item.key === 'atsSignal'));
+  const three = run({ phase: 3, voltage: 400, atsKw: 8, atsPeakAmps: 24, atsEpsKw: 7, atsEpsAmps: 20, atsEpsBreaker: 20 });
+  assert.deepEqual(three.ats, { poles: 4, loadAmps: 24, rating: 25, epsBreaker: null });
+  assert.equal(three.checks.filter(item => item.level === 'error' && item.message.includes('EPS')).length, 3);
+});
+
+test('older requests and designs without ATS keep the grid-and-PV layout', () => {
+  const input = { ...sample };
+  delete input.ats;
+  const result = calculate(parseInputs(input), settings);
+  assert.equal(result.ats, null);
+  assert(!result.layout.rails.some(rail => rail.group === 'ATS AC'));
+});
+
+test('3D plans enforce rail segregation, DIN occupancy and wire bounds', () => {
+  const CabinetPlan = require('../public/js/cabinet-plan');
+  const result = run({ phase: 3, voltage: 400 });
+  const model = CabinetPlan.create(result);
+  const link = model.links.find(link => link.id === 'ats-eps');
+  assert.deepEqual(link.cores, ['A', 'B', 'C', 'N']);
+  const reference = CabinetPlan.sanitize(model);
+  const part = model.devices.find(device => device.id === 'atsSwitch-0');
+  const pvRail = model.layout.rails.findIndex(rail => rail.group === 'PV DC');
+  assert.throws(() => CabinetPlan.sanitize(model, { ...reference, devices: { [part.id]: { rail: pvRail, start: 0 } } }), TypeError);
+  assert.throws(() => CabinetPlan.sanitize(model, { ...reference, devices: { [part.id]: { rail: part.rail, start: 23 } } }), TypeError);
+  assert.throws(() => CabinetPlan.sanitize(model, { ...reference, wires: { [link.id]: { x: -5, y: 70 } } }), TypeError);
+  const plan = CabinetPlan.sanitize(model, { ...reference, wires: { [link.id]: { x: 40, y: 72 } } });
+  assert.deepEqual(CabinetPlan.wire(model, plan, link).bend, { x: 40, y: 72 });
+  for (const link of model.links) {
+    const { points } = CabinetPlan.wire(model, reference, link);
+    assert(points.every((p, i) => !i || points[i - 1].x === p.x || points[i - 1].y === p.y));
+  }
+});

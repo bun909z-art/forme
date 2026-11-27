@@ -58,3 +58,26 @@
   .cabinet-main { padding-block: 16px 32px; }
   .cabinet-contact { grid-template-columns: minmax(0, 1fr); }
 }
+
+.cabinet-editor { min-width: 0; }
+.cabinet-editor-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block: 9px; }
+.cabinet-editor-bar span, .cabinet-editor-select label { font-size: .83rem; font-weight: 750; }
+.cabinet-chip {
+  min-height: 36px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px;
+  color: var(--ink); background: var(--card); font: inherit; font-size: .83rem; font-weight: 700; cursor: pointer;
+}
+.cabinet-chip[aria-pressed="true"] { color: #f1f9f6; background: #245445; border-color: #245445; }
+.cabinet-editor-select { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 9px 0; }
+.cabinet-editor-select select {
+  flex: 1; padding: 4px 8px; min-width: 0; max-width: 100%; min-height: 36px;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: .83rem;
+}
+.cabinet-show-wires { white-space: nowrap; }
+#cabinetModel { display: block; width: 100%; height: auto; border-radius: 10px; cursor: grab; touch-action: none; }
+#cabinetModel.dragging { cursor: grabbing; }
+#cabinetModel.wiring:not(.dragging) { cursor: crosshair; }
+.cabinet-ats-positions { padding-top: 8px; border-top: 1px solid var(--line); }
+.cabinet-wide canvas { min-width: 690px; }
+.cabinet-editor:fullscreen { margin: 0; overflow: auto; background: var(--card); border-radius: 0; }
+.cabinet-editor:fullscreen > * { max-width: 1130px; margin-inline: auto; }
+.cabinet-editor:fullscreen #cabinetModel { width: min(100%, calc(97vh * 880 / 680)); }

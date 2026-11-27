@@ -187,3 +187,7 @@
   .adm-cabinet-part { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-cabinet-part > :first-child { grid-column: 1 / -1; }
 }
+
+.adm-cabinet-preview { margin: 9px 0; padding: 8px; border: 1px solid var(--a-border); border-radius: 7px; }
+.adm-cabinet-preview summary { font-weight: 700; cursor: pointer; }
+.adm-cabinet-preview canvas { display: block; width: min(100%, 475px); height: auto; margin: 9px auto 0; }
