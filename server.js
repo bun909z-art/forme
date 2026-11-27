@@ -7,6 +7,7 @@ const store = require('./lib/store');
 const leadStore = require('./lib/leads');
 const { sendJson } = require('./lib/http-helpers');
 
+const { handleCabinetPublic, handleCabinetAdmin } = require('./routes/solar-cabinet');
 const { handlePublicApi } = require('./routes/public-api');
 const { handleAdminAuth } = require('./routes/admin-auth');
 const { handleAdminConfig } = require('./routes/admin-config');
@@ -21,9 +22,11 @@ const server = http.createServer(async (req, res) => {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname;
     const method = req.method.toUpperCase();
+    if (await handleCabinetPublic(req, res, pathname, method)) return;
     if (await handlePublicApi(req, res, pathname, method)) return;
     const authState = store.loadAuth();
     if (await handleAdminAuth(req, res, pathname, method, authState)) return;
+    if (await handleCabinetAdmin(req, res, pathname, method, authState)) return;
     if (await handleAdminConfig(req, res, pathname, method, authState)) return;
     if (await handleAdminLeads(req, res, pathname, method, authState)) return;
     if (handlePagesAndStatic(res, pathname)) return;
@@ -45,6 +48,7 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log(`Máy chủ Mai Sơn Solar đang chạy tại:`);
     console.log(`  • Tính Pin Lưu Trữ: http://localhost:${PORT}/`);
+    console.log(`  • Thiết kế tủ điện: http://localhost:${PORT}/tu-dien-solar`);
     console.log(`  • Demo 3D:          http://localhost:${PORT}/demo`);
     console.log(`  • Trang quản trị: http://localhost:${PORT}/admin`);
   });

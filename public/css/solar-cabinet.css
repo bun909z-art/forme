@@ -1,0 +1,60 @@
+.cabinet-main { padding-block: 28px 55px; }
+.cabinet-hero {
+  padding: clamp(24px, 4vw, 52px);
+  margin-bottom: 20px;
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at top right, #315e4f, transparent 70%), #122c26;
+  color: #f2f8f4;
+}
+.cabinet-hero h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3.8rem); line-height: 1.08; }
+.cabinet-hero p { max-width: 65ch; color: #d6e8de; margin-bottom: 0; }
+.cabinet-workspace { display: grid; grid-template-columns: minmax(300px, .87fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+.cabinet-inputs, .cabinet-section, .cabinet-references { padding: clamp(14px, 2vw, 24px); }
+.cabinet-results { display: grid; gap: 16px; min-width: 0; }
+.cabinet-main h2, .cabinet-main h3 { margin: 0; }
+.cabinet-main h2 { font-size: clamp(1.13rem, 2.5vw, 1.48rem); }
+.cabinet-main h3 { font-size: 1rem; }
+.cabinet-row { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cabinet-muted, .cabinet-figure + figcaption { color: var(--ink-2); font-size: .86rem; line-height: 1.52; }
+.cabinet-note { background: #fff2d5; color: #64430b; border-radius: 10px; padding: 14px; }
+#cabinetFields details { border-bottom: 1px solid var(--line); padding: 13px 0; }
+#cabinetFields summary, .cabinet-references summary { font-weight: 750; cursor: pointer; }
+.cabinet-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.cabinet-fields label, .cabinet-contact label { display: grid; align-content: space-between; gap: 4px; font-size: .82rem; font-weight: 700; }
+.cabinet-fields :is(input:not([type=checkbox]), select), .cabinet-contact input {
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; min-width: 0; width: 100%; min-height: 42px; font: inherit; padding: 7px 10px;
+}
+.cabinet-fields .cabinet-checkbox { display: flex; align-items: center; grid-column: 1 / -1; gap: 8px; }
+.cabinet-button { background: #245445; color: white; border: 1px solid transparent; border-radius: 8px; padding: 8px 12px; min-height: 42px; font: inherit; font-weight: 700; cursor: pointer; }
+.cabinet-button.secondary { background: var(--card); color: var(--ink); border-color: var(--line); }
+.cabinet-button:disabled { opacity: .55; cursor: default; }
+#cabinetCalculate { margin-top: 15px; }
+.cabinet-badge { border-radius: 20px; padding: 5px 9px; background: #fff0cd; color: #64430b; font-size: .8rem; font-weight: 700; }
+.cabinet-badge[data-invalid=true] { background: #ffebea; color: #972423; }
+.cabinet-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 8px; margin: 15px 0; }
+.cabinet-metrics div { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px; }
+.cabinet-metrics dt { color: var(--ink-2); font-size: .77rem; }
+.cabinet-metrics dd { margin: 3px 0 0; font-size: 1rem; font-weight: 780; }
+.cabinet-checks { padding-left: 19px; font-size: .88rem; }
+.cabinet-checks li { margin: 5px 0; }
+.cabinet-checks li[data-level=error] { font-weight: 780; }
+.cabinet-section figure { margin: 12px 0 0; }
+.cabinet-figure { padding: 8px; overflow: auto; background: #e7f0ec; border-radius: 10px; }
+.cabinet-figure canvas { display: block; width: 100%; min-width: 400px; height: auto; margin-inline: auto; }
+.cabinet-portrait canvas { max-width: 440px; min-width: 275px; }
+.cabinet-figure + figcaption { margin-top: 5px; }
+.cabinet-table { overflow-x: auto; margin-top: 8px; }
+.cabinet-table table { min-width: 470px; text-align: left; }
+.cabinet-table td { white-space: normal; overflow-wrap: anywhere; }
+.cabinet-total { font-weight: 750; }
+.cabinet-contact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.cabinet-contact p { margin: 0; grid-column: 1 / -1; }
+.cabinet-references { margin-top: 16px; font-size: .9rem; }
+.cabinet-references a { color: var(--primary-deep); }
+@media (max-width: 860px) {
+  .cabinet-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .cabinet-main { padding-block: 16px 32px; }
+  .cabinet-contact { grid-template-columns: minmax(0, 1fr); }
+}

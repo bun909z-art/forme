@@ -6,7 +6,8 @@
   const EDITOR_KEYS = ['hero', 'sections', 'defaults', 'tariffs'];
   const TAB_INFO = {
     calculator: ['Tính Pin Lưu Trữ', 'Quản lý cấu hình tính pin và hồ sơ báo giá.'],
-    demo: ['Demo 3D', 'Quản lý quyền truy cập mô phỏng điện mặt trời.']
+    demo: ['Demo 3D', 'Quản lý quyền truy cập mô phỏng điện mặt trời.'],
+    cabinet: ['Thiết Kế Tủ Điện Solar', 'Quản lý thông số, đơn giá và phương án khách gửi.']
   };
 
   let CONFIG = null;
@@ -482,6 +483,7 @@
     $('adminMore').hidden = CURRENT_USER.role !== 'admin';
     tabs[0].hidden = !canEdit && !can('leads');
     tabs[1].hidden = !can('layout');
+    tabs[2].hidden = !can('cabinet');
     const available = tabs.filter(button => !button.hidden);
     $('noFeatureAccess').hidden = available.length > 0;
     selectTab(available.find(button => button.dataset.tab === activeTab) || available[0]);
@@ -667,6 +669,7 @@
       pane.classList.toggle('active', selected);
       pane.hidden = !selected;
     });
+    if (next === 'cabinet' && can('cabinet')) CabinetAdmin.open(api);
     renderPreview();
   }
 

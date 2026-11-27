@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17382e" id="metaTheme">
+<title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
+<link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
+<link rel="stylesheet" href="/css/app.css?v=42">
+<link rel="stylesheet" href="/css/solar-cabinet.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/" aria-label="Tính Pin Lưu Trữ"><img id="brandLogo" src="/assets/logo-default.jpg?v=mss" alt="Mai Sơn Solar"></a>
+    <nav class="main-nav" aria-label="Điều hướng chính">
+      <a href="/tuvan" class="nav-link">Tính Pin Lưu Trữ</a>
+      <a href="/demo" class="nav-link">Demo 3D</a>
+      <a href="/tu-dien-solar" class="nav-link active" aria-current="page">Thiết Kế Tủ Điện Solar</a>
+    </nav>
+    <a class="admin-pill" href="/admin">Quản trị</a>
+  </div>
+</header>
+<main class="cabinet-main wrap">
+  <header class="cabinet-hero">
+    <h1>Thiết Kế Tủ Điện Solar</h1>
+    <p>Nhập thông số dàn PV, biến tần và tuyến cáp để kiểm tra cấu hình, dự trù vật tư và bố trí tủ cho hệ một biến tần.</p>
+  </header>
+  <p id="cabinetNotice" class="cabinet-note" role="status" hidden></p>
+  <div class="cabinet-workspace" id="cabinetWorkspace" hidden>
+    <form class="card cabinet-inputs" id="cabinetForm">
+      <div class="cabinet-row">
+        <h2>Thông số công trình</h2>
+        <button class="cabinet-button secondary" id="cabinetSample" type="button">Dùng bộ số mẫu</button>
+      </div>
+      <p class="cabinet-muted">Các MPPT đang dùng được tính với cấu hình string giống nhau. Điện áp ba pha nhập theo dây–dây. Nhập 0 ở ô cho phép nếu chưa có dữ liệu.</p>
+      <div id="cabinetFields"></div>
+      <button class="cabinet-button" type="submit" id="cabinetCalculate">Tính và vẽ phương án</button>
+      <p id="cabinetInputStatus" class="cabinet-muted" role="status"></p>
+    </form>
+    <div class="cabinet-results" id="cabinetResults" aria-label="Kết quả thiết kế" hidden>
+      <section class="card cabinet-section">
+        <div class="cabinet-row">
+          <h2>Kết quả tính sơ bộ</h2>
+          <span id="cabinetVerdict" class="cabinet-badge"></span>
+        </div>
+        <dl id="cabinetMetrics" class="cabinet-metrics"></dl>
+        <h3>Điểm cần xử lý</h3>
+        <ul id="cabinetChecks" class="cabinet-checks"></ul>
+        <p class="cabinet-muted">Phạm vi gồm PV DC, nhánh AC hòa lưới và tùy chọn pin DC. EPS, ATS, tủ tổng và phối hợp bảo vệ toàn hệ thống cần bản thiết kế riêng.</p>
+      </section>
+      <section class="card cabinet-section">
+        <div class="cabinet-row">
+          <h2>Sơ đồ và bố trí tủ</h2>
+          <button class="cabinet-button secondary" type="button" id="cabinetDxf">Tải DXF</button>
+        </div>
+        <figure><div class="cabinet-figure"><canvas id="cabinetSchematic" role="img" aria-label="Sơ đồ một sợi của nhánh PV, hòa lưới, pin tùy chọn và chống sét"></canvas></div><figcaption>Sơ đồ một sợi nguyên lý. Ký hiệu SPD là nhánh song song nối PE. Các tuyến MPPT độc lập.</figcaption></figure>
+        <figure><div class="cabinet-figure cabinet-portrait"><canvas id="cabinetFront" role="img" aria-label="Mặt trước tủ điện với các ray DIN bố trí theo vùng PV, AC, pin và PE"></canvas></div><figcaption id="cabinetDimensions"></figcaption></figure>
+      </section>
+      <section class="card cabinet-section">
+        <div class="cabinet-row">
+          <h2>Bảng dự trù vật tư</h2>
+          <button class="cabinet-button secondary" type="button" id="cabinetCsv">Tải CSV</button>
+        </div>
+        <div class="cabinet-table" tabindex="0" aria-label="Bảng linh kiện có thể cuộn ngang">
+          <table><thead><tr><th scope="col">Linh kiện</th><th scope="col">Yêu cầu sơ bộ</th><th scope="col">SL</th><th scope="col">Tạm tính</th></tr></thead><tbody id="cabinetBom"></tbody></table>
+        </div>
+        <p id="cabinetTotal" class="cabinet-total"></p>
+      </section>
+      <section class="card cabinet-section">
+        <h2>Gửi phương án cho kỹ thuật</h2>
+        <form class="cabinet-contact" id="cabinetSend">
+          <label>Họ và tên<input name="name" maxlength="100" autocomplete="name" required></label>
+          <label>Điện thoại<input name="phone" type="tel" maxlength="25" autocomplete="tel" required></label>
+          <label>Tên công trình<input name="project" maxlength="160"></label>
+          <button type="submit" class="cabinet-button">Gửi yêu cầu rà soát</button>
+          <p id="cabinetSendStatus" class="cabinet-muted" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </div>
+  <details class="card cabinet-references">
+    <summary>Cơ sở tính và thiết bị tham chiếu</summary>
+    <p>Voc lạnh tính theo hệ số nhiệt và dung sai dương. Hai cận MPPT dùng Vmp nóng/lạnh. Hệ số Vmp mẫu là ước lượng cho bài tính và cần thay bằng dữ liệu của nhà sản xuất hoặc mô hình đã kiểm chứng. Iz là khả năng tải cáp thực tế sau hiệu chỉnh, cần đối chiếu với tiết diện được khảo sát theo sụt áp.</p>
+    <ul>
+      <li><a href="https://webstore.iec.ch/en/publication/110893">IEC 62548-1 · Dàn PV</a></li>
+      <li><a href="https://webstore.iec.ch/en/publication/65748">IEC 60364-7-712 · Lắp đặt hệ thống PV</a></li>
+      <li><a href="https://www.electrical-installation.org/enwiki/Calculation_of_voltage_drop_in_steady_load_conditions">Schneider Electric · Công thức sụt áp</a></li>
+      <li><a href="https://static.longi.com/20_L_Gi_LE_PM_T_PMD_059_F130_LR_5_54_HTH_415_435_M_30_30_and_15_Frame_Explorer_DG_V17_2ccb21ba87.pdf">Tấm pin mẫu LONGi LR5-54HTH-420M</a></li>
+      <li><a href="https://www.deyeinverter.com/deyeinverter/2024/07/23/datasheet_sun-3.6-6k-sg03lp1_240722_en.pdf">Biến tần mẫu Deye SUN-5K-SG03LP1-EU</a></li>
+      <li><a href="https://empower.abb.com/ecatalog/ec/EN_NA/p/1SCA121456R1001">Ví dụ dao DC ABB OTDC32F2</a></li>
+      <li><a href="https://www.mersen.com/en/products/helioprotection-hp10m-fuses-photovoltaic/hp10m20">Ví dụ cầu chì gPV Mersen HP10M20</a></li>
+      <li><a href="https://www.dehn-international.com/en-SG/store/f/295267/dehnguard-ypv-sci-compact-7f1140e6">Ví dụ SPD PV DEHNguard YPV SCI</a></li>
+      <li><a href="https://www.se.com/sg/en/product/A9F74232/ic60n-miniature-circuit-breaker-2p-32a-c-curve/">Ví dụ CB AC Schneider Acti9 iC60N</a></li>
+    </ul>
+  </details>
+</main>
+<script src="/js/site-theme.js?v=38"></script>
+<script src="/js/live-updates.js?v=2"></script>
+<script src="/js/cabinet-drawing.js"></script>
+<script src="/js/solar-cabinet.js"></script>
+</body>
+</html>

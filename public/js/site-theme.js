@@ -111,6 +111,11 @@
     document.body.classList.toggle('coordinated-theme', coordinated);
     document.body.classList.toggle('show-admin-link', cfg.branding?.showAdminLink === true);
     document.body.classList.toggle('solar-demo-off', cfg.sections?.showSolarDemo === false);
+    if (typeof cfg.cabinetEnabled === 'boolean') {
+      document.querySelectorAll('.main-nav a[href="/tu-dien-solar"]').forEach(link => {
+        link.hidden = !cfg.cabinetEnabled;
+      });
+    }
     const meta = document.getElementById('metaTheme');
     if (meta) meta.content = coordinated ? variables['--theme-band'] : variables['--primary'];
   }

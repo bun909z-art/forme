@@ -174,3 +174,16 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-app *, .login-screen * { transition-duration: .01ms; }
 }
+.adm-cabinet-parts { display: grid; gap: 6px; margin: 12px 0; }
+.adm-cabinet-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(82px, .33fr) minmax(90px, .45fr); gap: 8px; }
+.adm-cabinet-part:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr) minmax(90px, .45fr); }
+.adm-cabinet-part .f-input, .adm-cabinet-record .f-input, #cabinetAdminParameters .f-input { margin: 4px 0 8px; }
+.adm-cabinet-record { border: 1px solid var(--a-border); border-radius: 8px; padding: 10px; }
+.adm-cabinet-record > summary { font-weight: 750; cursor: pointer; }
+.adm-cabinet-record p, .adm-cabinet-record ul { color: var(--a-muted); font-size: .875rem; margin-block: 8px; }
+.adm-cabinet-record ul { padding-left: 18px; }
+.adm-cabinet-record .adm-demo-actions { margin-top: 5px; }
+@media (max-width: 520px) {
+  .adm-cabinet-part { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-cabinet-part > :first-child { grid-column: 1 / -1; }
+}

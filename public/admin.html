@@ -6,7 +6,7 @@
 <title>Quản trị website – Công Ty TNHH Mai Sơn Solar</title>
 <link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="adminFavicon">
 <link rel="stylesheet" href="/css/admin.css?v=32">
-<link rel="stylesheet" href="/css/admin-workspace.css?v=39">
+<link rel="stylesheet" href="/css/admin-workspace.css?v=40">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
     <main class="login-card" aria-labelledby="loginTitle">
     <img class="login-logo" src="/assets/logo-default.jpg?v=mss" alt="Công Ty TNHH Mai Sơn Solar">
     <h1 id="loginTitle">Quản trị website</h1>
-    <p>Đăng nhập để quản lý Tính Pin Lưu Trữ và Demo 3D.</p>
+    <p>Đăng nhập để quản lý các công cụ Solar.</p>
     <form id="loginForm">
       <label class="f-lbl" for="loginUser">Tên đăng nhập</label>
       <input type="text" id="loginUser" class="f-input" autocomplete="username" required>
@@ -57,6 +57,7 @@
       <nav class="adm-tabs adm-navigation" role="tablist" aria-label="Mục quản trị">
         <button type="button" class="tab-btn" data-tab="calculator">Tính Pin Lưu Trữ</button>
         <button type="button" class="tab-btn" data-tab="demo">Demo 3D</button>
+        <button type="button" class="tab-btn" data-tab="cabinet">Thiết Kế Tủ Điện Solar</button>
       </nav>
     </aside>
 
@@ -224,7 +225,32 @@
           </div>
 
         </section>
-        <p class="hint" id="noFeatureAccess" hidden>Tài khoản của bạn chưa được cấp quyền quản lý hai công cụ.</p>
+        <section class="tab-pane" id="tab-cabinet" hidden>
+          <div class="adm-list-bar">
+            <h3>Cấu hình tính toán và vật tư</h3>
+            <a class="btn-ghost" href="/tu-dien-solar" target="_blank" rel="noopener">Mở công cụ</a>
+          </div>
+          <form id="cabinetAdminSettings">
+            <div class="toggle-row">
+              <label for="cabinetAdminEnabled">Mở công cụ cho khách hàng</label>
+              <input type="checkbox" id="cabinetAdminEnabled">
+            </div>
+            <div id="cabinetAdminParameters" class="two-col"></div>
+            <h3>Danh mục dự trù</h3>
+            <p class="hint">Tên hiển thị có thể kèm mã linh kiện. Nhập số module DIN theo kích thước thực tế. Giá 0 hiển thị là chưa có giá.</p>
+            <div id="cabinetAdminParts" class="adm-cabinet-parts"></div>
+            <button type="submit" class="btn-primary" id="cabinetAdminSave" disabled>Lưu cấu hình tủ điện</button>
+            <p class="hint" id="cabinetAdminSettingsStatus" role="status"></p>
+          </form>
+          <hr class="sep">
+          <div class="adm-list-bar">
+            <h3>Phương án khách gửi</h3>
+            <button type="button" class="btn-ghost small" id="cabinetAdminRefresh">Tải lại danh sách</button>
+          </div>
+          <p class="hint" id="cabinetAdminRecordsStatus" role="status"></p>
+          <div class="list-editor" id="cabinetAdminRecords"></div>
+        </section>
+        <p class="hint" id="noFeatureAccess" hidden>Tài khoản của bạn chưa được cấp quyền quản lý công cụ nào.</p>
       </div>
     </main>
 
@@ -270,6 +296,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/js/admin.js?v=46"></script>
+<script src="/js/cabinet-drawing.js"></script>
+<script src="/js/cabinet-admin.js"></script>
+<script src="/js/admin.js?v=47"></script>
 </body>
 </html>

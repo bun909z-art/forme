@@ -40,6 +40,7 @@ body {
   font-size: .875rem;
   font-weight: 650;
 }
+.main-nav .nav-link[hidden] { display: none; }
 .main-nav .nav-link:hover, .main-nav .nav-link.active { background: #edf9ef13; color: var(--solar-gold); }
 .main-nav .nav-link.active { box-shadow: inset 0 -2px var(--solar-gold); }
 .hotline-label { color: var(--solar-muted); }
@@ -162,6 +163,8 @@ body.coordinated-theme .topbar { background: var(--theme-band); }
   .hotline-list a { display: block; font-size: 13px; }
   .main-nav { grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); grid-template-columns: none; border-color: #a8c8b737; background: #e9fff507; }
   .main-nav .nav-link { justify-content: center; white-space: nowrap; }
+  .main-nav:has(a[href="/tu-dien-solar"]:not([hidden])) { grid-auto-columns: minmax(0, 1fr); }
+  .main-nav:has(a[href="/tu-dien-solar"]:not([hidden])) .nav-link { white-space: normal; text-align: center; line-height: 1.18; }
 }
 
 @media (max-width: 480px) {

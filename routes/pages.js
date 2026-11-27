@@ -14,6 +14,11 @@ function handlePagesAndStatic(res, pathname) {
     return serveThemedHtml(res, path.join(PUBLIC_DIR, 'demo.html')), true;
   }
 
+  if (['/tu-dien-solar', '/tu-dien-solar/', '/solar-cabinet.html'].includes(pathname)) {
+    serveThemedHtml(res, path.join(PUBLIC_DIR, 'solar-cabinet.html'));
+    return true;
+  }
+
   if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html') {
     return serveFile(res, path.join(PUBLIC_DIR, 'admin.html')), true;
   }
