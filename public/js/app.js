@@ -58,7 +58,7 @@
     $('stickyCol').classList.toggle('is-sticky', t.stickyResult !== false);
 
     // Branding
-    document.title = b.siteTitle || 'Tư vấn Pin lưu trữ Hybrid – Công Ty TNHH Mai Sơn Solar';
+    document.title = b.siteTitle || 'Tính Pin Lưu Trữ – Công Ty TNHH Mai Sơn Solar';
     $('brandLogo').src = b.logoUrl || '/assets/logo-default.jpg?v=mss';
     $('brandLogo').alt = b.companyName || 'Công Ty TNHH Mai Sơn Solar';
     $('docFavicon').href = b.faviconUrl || '/assets/favicon.png?v=mss';

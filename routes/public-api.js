@@ -2,12 +2,8 @@
 
 const store = require('../lib/store');
 const calculator = require('../lib/calculator');
-const productStore = require('../lib/products');
-const newsStore = require('../lib/news');
 const leadStore = require('../lib/leads');
-const telegram = require('../lib/telegram');
 const liveUpdates = require('../lib/live-updates');
-const { triggerRealtimeSheetPush } = require('./admin-gsheet');
 const { sendJson, readJsonBody } = require('../lib/http-helpers');
 
 async function handlePublicApi(req, res, pathname, method) {
@@ -18,8 +14,7 @@ async function handlePublicApi(req, res, pathname, method) {
 
   if (pathname === '/api/config' && method === 'GET') {
     return sendJson(res, 200, {
-      config: store.getPublicConfig(),
-      presets: store.THEME_PRESETS
+      config: store.getPublicConfig()
     }), true;
   }
 
@@ -61,24 +56,12 @@ async function handlePublicApi(req, res, pathname, method) {
     return sendJson(res, 200, result), true;
   }
 
-  if (pathname === '/api/products' && method === 'GET') {
-    return sendJson(res, 200, { products: productStore.loadProducts().filter(product => product.active !== false) }), true;
-  }
-
-  if (pathname === '/api/news' && method === 'GET') {
-    const all = newsStore.loadNews();
-    return sendJson(res, 200, { articles: all.filter(a => a.published !== false) }), true;
-  }
-
   if (pathname === '/api/leads' && method === 'POST') {
     const body = await readJsonBody(req, 64 * 1024);
     const saved = leadStore.upsertLead(body);
     if (!saved) {
       return sendJson(res, 400, { ok: false, error: 'Vui lòng nhập họ tên, số điện thoại hợp lệ và địa chỉ.' }), true;
     }
-    const tgCfg = (store.loadAuth().telegram) || (store.loadConfig().telegram);
-    telegram.notifyLeadIfEnabled(tgCfg, saved).catch(() => {});
-    triggerRealtimeSheetPush('lead', saved);
     return sendJson(res, 200, { ok: true, lead: saved }), true;
   }
 

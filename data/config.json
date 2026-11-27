@@ -1,7 +1,7 @@
 {
   "branding": {
     "companyName": "Công Ty TNHH Mai Sơn Solar",
-    "siteTitle": "Tư vấn Pin lưu trữ Hybrid – Công Ty TNHH Mai Sơn Solar",
+    "siteTitle": "Tính Pin Lưu Trữ – Công Ty TNHH Mai Sơn Solar",
     "logoUrl": "/assets/logo-default.jpg?v=mss",
     "faviconUrl": "/assets/favicon.png?v=mss",
     "logoHeight": 54,
@@ -26,7 +26,7 @@
   "hero": {
     "show": true,
     "badge": "Giải pháp Điện Mặt Trời Hybrid",
-    "title": "Tư vấn dung lượng Pin lưu trữ – Hệ thống Hybrid",
+    "title": "Tính Pin Lưu Trữ",
     "subtitle": "Từ hóa đơn tiền điện EVN của khách, quy đổi ra sản lượng kWh và tính dung lượng pin cần lưu cho buổi tối.",
     "style": "gradient",
     "align": "left"

@@ -31,14 +31,32 @@
   const energy = value => format.format(value) + ' kWh';
   const power = value => format.format(value) + ' kW';
   const percent = value => whole.format(value) + '%';
-  const defaults = {
-    panel: [{ id: 'demo-panel-550', name: 'Tấm pin mẫu', wattWp: 550 }, { id: 'demo-panel-610', name: 'Tấm pin mẫu', wattWp: 610 }],
-    inverter: [{ id: 'demo-inverter-5', name: 'Biến tần hybrid mẫu', powerKw: 5 }, { id: 'demo-inverter-8', name: 'Biến tần hybrid mẫu', powerKw: 8 }],
-    battery: [{ id: 'demo-battery-5', name: 'Pin LFP mẫu', capacityKwh: 5.12 }, { id: 'demo-battery-10', name: 'Pin LFP mẫu', capacityKwh: 10.24 }]
+  const equipment = {
+    panel: [
+      { id: 'pan-jinko-580', name: 'Jinko Tiger Neo N-Type 580Wp (2 mặt kính)', wattWp: 580 },
+      { id: 'pan-longi-555', name: 'LONGi Hi-MO 6 Explorer 555Wp', wattWp: 555 },
+      { id: 'pan-can-610', name: 'Canadian Solar TOPBiHiKu6 610Wp', wattWp: 610 },
+      { id: 'demo-panel-550', name: 'Tấm pin mẫu', wattWp: 550 },
+      { id: 'demo-panel-610', name: 'Tấm pin mẫu', wattWp: 610 }
+    ],
+    inverter: [
+      { id: 'inv-deye-5k', name: 'Deye Hybrid 5kW 1 Pha (SUN-5K-SG03LP1-EU)', powerKw: 5 },
+      { id: 'inv-lux-6k', name: 'Luxpower SNA 6000W 1 Pha Hybrid', powerKw: 6 },
+      { id: 'inv-deye-8k', name: 'Deye Hybrid 8kW 1 Pha (SUN-8K-SG01LP1-EU)', powerKw: 8 },
+      { id: 'inv-deye-10k', name: 'Deye Hybrid 10kW 3 Pha (SUN-10K-SG04LP3-EU)', powerKw: 10 },
+      { id: 'inv-deye-12k', name: 'Deye Hybrid 12kW 3 Pha (SUN-12K-SG04LP3-EU)', powerKw: 12 },
+      { id: 'demo-inverter-5', name: 'Biến tần hybrid mẫu', powerKw: 5 },
+      { id: 'demo-inverter-8', name: 'Biến tần hybrid mẫu', powerKw: 8 }
+    ],
+    battery: [
+      { id: 'bat-hq-512', name: 'Pin Lithium LFP 51.2V 100Ah (5,12 kWh)', capacityKwh: 5.12 },
+      { id: 'bat-hq-1024', name: 'Pin Lithium LFP 51.2V 200Ah (10,24 kWh)', capacityKwh: 10.24 },
+      { id: 'bat-hq-1536', name: 'Pin Lithium LFP 51.2V 300Ah (15,36 kWh)', capacityKwh: 15.36 },
+      { id: 'demo-battery-5', name: 'Pin LFP mẫu', capacityKwh: 5.12 },
+      { id: 'demo-battery-10', name: 'Pin LFP mẫu', capacityKwh: 10.24 }
+    ]
   };
 
-  let equipment = {};
-  let usingSamples = true;
   let settings = null;
   let model = null;
   let angle = 3.85, elevation = 0.90;
@@ -79,33 +97,10 @@
   $('demoSettings').open = !matchMedia('(max-width: 820px)').matches;
   $('demoRoofEditor').open = !matchMedia('(max-width: 700px)').matches;
 
-  function populateSelect(id, items, field, unit, allowNone, firstLoad, emptyLabel = 'Không dùng pin') {
-    const select = $(id), previous = select.value;
-    const options = allowNone ? [new Option(emptyLabel, '')] : [];
-    for (const item of items) options.push(new Option(item.name + ' · ' + format.format(item[field]) + ' ' + unit, item.id));
-    select.replaceChildren(...options);
-    if ((!firstLoad || !allowNone) && options.some(option => option.value === previous)) select.value = previous;
-    else if (!allowNone || firstLoad) select.value = items[0].id;
-  }
-
-  function setEquipment(products, firstLoad = false) {
-    const active = products.filter(item => item.active !== false);
-    const group = (category, key) => active.filter(item =>
-      item.category === category && Number.isFinite(Number(item[key])) && Number(item[key]) > 0);
-    const panels = group('panel', 'wattWp');
-    const inverters = group('inverter', 'powerKw');
-    const batteries = group('battery', 'capacityKwh');
-    usingSamples = !panels.length || !inverters.length || !batteries.length;
-    equipment = {
-      panel: panels.length ? panels : defaults.panel,
-      inverter: inverters.length ? inverters : defaults.inverter,
-      battery: batteries.length ? batteries : defaults.battery
-    };
-    populateSelect('demoPanel', equipment.panel, 'wattWp', 'Wp', false, firstLoad);
-    populateSelect('demoInverter', equipment.inverter, 'powerKw', 'kW', false, firstLoad);
-    populateSelect('demoInverterAux', equipment.inverter, 'powerKw', 'kW', true, false, 'Không dùng nhóm 2');
-    populateSelect('demoBattery', equipment.battery, 'capacityKwh', 'kWh', true, firstLoad);
-    populateSelect('demoBatteryAux', equipment.battery, 'capacityKwh', 'kWh', true, false, 'Không dùng nhóm 2');
+  function populateSelect(id, items, field, unit, emptyLabel) {
+    const select = $(id);
+    if (emptyLabel) select.add(new Option(emptyLabel, ''));
+    for (const item of items) select.add(new Option(item.name + ' · ' + format.format(item[field]) + ' ' + unit, item.id));
   }
 
   function readRoof(suffix = '') {
@@ -387,8 +382,7 @@
     if (!enabled()) return;
     settings = readSettings();
     $('demoEquipmentNote').textContent = form.matches(':invalid')
-      ? 'Kiểm tra các ô số trong cấu hình. Mô phỏng tạm dùng giá trị hợp lệ gần nhất cho ô đang sai.'
-      : usingSamples ? 'Dùng cấu hình mẫu cho nhóm thiết bị chưa có dữ liệu trong danh mục.' : '';
+      ? 'Kiểm tra các ô số trong cấu hình. Mô phỏng tạm dùng giá trị hợp lệ gần nhất cho ô đang sai.' : '';
     model = SolarModel.simulate(settings);
     renderReport();
     renderSystem();
@@ -517,7 +511,6 @@
     renderSiteContact(config.footer || {});
   }
 
-  let hasCatalog = false;
   let hasConfig = false;
   const planInputs = [];
   for (const editor of [form, $('demoRoofGeometry'), $('demoRoofGeometryAux')]) {
@@ -526,7 +519,7 @@
   planInputs.push(enableAnnex, hourInput);
 
   function planAvailability() {
-    if (!hasConfig || !hasCatalog) return 'loading';
+    if (!hasConfig) return 'loading';
     return enabled() ? 'ready' : 'disabled';
   }
 
@@ -556,14 +549,14 @@
       throw new Error('Phương án đã lưu không hợp lệ.');
     }
     const changes = [];
-    let catalogChanged = false;
+    let equipmentChanged = false;
     for (const input of planInputs) {
       const value = plan.fields[input.id];
       if (input.type === 'checkbox' ? typeof value !== 'boolean' : typeof value !== 'string') {
         throw new Error('Phương án thiếu thông số bắt buộc.');
       }
       if (input.tagName === 'SELECT' && !Array.from(input.options).some(option => option.value === value)) {
-        catalogChanged = true;
+        equipmentChanged = true;
         continue;
       }
       changes.push([input, value]);
@@ -581,30 +574,29 @@
     if (!mainRestored) roofPlanner.reflow();
     if (!annexRestored) annexPlanner.reflow();
     simulate();
-    if (catalogChanged || !mainRestored || !annexRestored) {
-      return 'Danh mục hoặc kích thước thiết bị đã thay đổi. Hãy kiểm tra cấu hình và cách xếp tấm sau khi mở phương án.';
+    if (equipmentChanged || !mainRestored || !annexRestored) {
+      return 'Thiết bị hoặc kích thước mái đã thay đổi. Hãy kiểm tra cấu hình và cách xếp tấm sau khi mở phương án.';
     }
     return '';
   }
 
   window.MaiSonSolarPlans = { availability: planAvailability, capture: capturePlan, restore: restorePlan };
-  setEquipment([], true);
+  populateSelect('demoPanel', equipment.panel, 'wattWp', 'Wp');
+  populateSelect('demoInverter', equipment.inverter, 'powerKw', 'kW');
+  populateSelect('demoInverterAux', equipment.inverter, 'powerKw', 'kW', 'Không dùng nhóm 2');
+  populateSelect('demoBattery', equipment.battery, 'capacityKwh', 'kWh', 'Không dùng pin');
+  $('demoBattery').value = equipment.battery[0].id;
+  populateSelect('demoBatteryAux', equipment.battery, 'capacityKwh', 'kWh', 'Không dùng nhóm 2');
   simulate();
-  HQLive.watch(['config', 'products'], ({ config, products }, changed) => {
-    if (changed.has('config')) {
-      hasConfig = true;
-      const wasEnabled = enabled();
-      const moveFocus = wasEnabled && $('solarDemo').contains(document.activeElement);
-      applyBranding(config);
-      if (!enabled()) {
-        stop();
-        cancelFrame();
-        if (moveFocus) $('demoOffTitle').focus();
-      }
-    }
-    if (changed.has('products')) {
-      setEquipment(products, !hasCatalog && !form.matches(':focus-within'));
-      hasCatalog = true;
+
+  HQLive.watch(['config'], ({ config }) => {
+    hasConfig = true;
+    const moveFocus = enabled() && $('solarDemo').contains(document.activeElement);
+    applyBranding(config);
+    if (!enabled()) {
+      stop();
+      cancelFrame();
+      if (moveFocus) $('demoOffTitle').focus();
     }
     simulate();
   });
