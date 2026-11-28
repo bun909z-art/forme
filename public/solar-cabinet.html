@@ -7,7 +7,7 @@
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css?v=7">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=8">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +29,19 @@
   </header>
   <p id="cabinetNotice" class="cabinet-note" role="status" hidden></p>
   <div class="cabinet-workspace" id="cabinetWorkspace" hidden>
+    <section class="card cabinet-section cabinet-project-import" aria-labelledby="cabinetProjectHeading">
+      <div class="cabinet-row">
+        <h2 id="cabinetProjectHeading">Nhập dự án Demo 3D</h2>
+        <button class="cabinet-button secondary" id="cabinetImportFile" type="button">Nhập tệp JSON</button>
+        <input id="cabinetProjectFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="cabinet-manual-fields">
+        <label>Dự án đã lưu <select id="cabinetSavedProject"></select></label>
+        <label>Biến tần <select id="cabinetProjectBank"></select></label>
+        <button class="cabinet-button" type="button" id="cabinetApplyProject" disabled>Áp dụng vào tủ</button>
+      </div>
+      <p class="cabinet-muted" id="cabinetProjectStatus" role="status"></p>
+    </section>
     <form class="card cabinet-inputs" id="cabinetForm">
       <div class="cabinet-row">
         <h2>Thông số công trình</h2>
@@ -36,6 +49,12 @@
       </div>
       <p class="cabinet-muted">Các MPPT đang dùng được tính với cấu hình string giống nhau. Điện áp ba pha nhập theo dây–dây. Nhập 0 ở ô cho phép nếu chưa có dữ liệu.</p>
       <div id="cabinetFields"></div>
+      <div class="cabinet-fields">
+        <label>Tấm nối tiếp theo từng MPPT, cách nhau bằng dấu phẩy
+          <input name="mpptModules" id="cabinetMpptModules" type="text" inputmode="text" placeholder="VD: 7, 9">
+        </label>
+      </div>
+      <p class="cabinet-muted">Có thể để trống nếu mọi string giống nhau. Khi nhập danh sách, mỗi MPPT dùng một string.</p>
       <button class="cabinet-button" type="submit" id="cabinetCalculate">Tính và vẽ phương án</button>
       <p id="cabinetInputStatus" class="cabinet-muted" role="status"></p>
     </form>
@@ -82,6 +101,14 @@
             <label for="cabinetDevice">Thiết bị đang chọn</label>
             <select id="cabinetDevice"></select>
             <button type="button" class="cabinet-chip" id="cabinetPlaceDevice">Tìm chỗ trên ray</button>
+            <details class="cabinet-device-spec" id="cabinetDeviceSpec">
+              <summary>Thông số linh kiện</summary>
+              <label>Mã hoặc model <input id="cabinetPartModel" maxlength="120"></label>
+              <label>Dòng định mức (A) <input id="cabinetPartAmps" type="number" min="0.01" max="2000" step="any"></label>
+              <label>Điện áp định mức (V) <input id="cabinetPartVolts" type="number" min="0.01" max="2000" step="any"></label>
+              <label>Khả năng cắt (kA) <input id="cabinetPartInterrupt" type="number" min="0.01" max="200" step="any"></label>
+              <button class="cabinet-chip" id="cabinetPartSave" type="button">Lưu thông số</button>
+            </details>
             <button type="button" class="cabinet-chip" id="cabinetParkDevice">Đưa khỏi mặt tủ</button>
           </aside>
           <div class="cabinet-lab-scene">
@@ -135,6 +162,9 @@
             <label data-sim-ats><input type="checkbox" id="cabinetSimBackupBreaker" checked> EPS → ATS</label>
             <label data-sim-ats><input type="checkbox" id="cabinetSimLoadBreaker" checked> Tải</label>
           </fieldset>
+          <label id="cabinetSimHourControl" hidden>Giờ trong Demo
+            <select id="cabinetSimHour"></select>
+          </label>
           <dl class="cabinet-telemetry" id="cabinetTelemetry" aria-label="Số đo mô phỏng"></dl>
           <ul class="cabinet-sim-alerts" id="cabinetSimAlerts"></ul>
         </div>
@@ -228,12 +258,13 @@
 </main>
 <script src="/js/site-theme.js?v=38"></script>
 <script src="/js/live-updates.js?v=2"></script>
-<script src="/js/cabinet-plan.js?v=5"></script>
+<script src="/js/solar-project.js"></script>
+<script src="/js/cabinet-plan.js?v=6"></script>
 <script src="/js/cabinet-routing.js"></script>
-<script src="/js/cabinet-sim.js"></script>
-<script src="/js/cabinet-drawing.js?v=6"></script>
+<script src="/js/cabinet-sim.js?v=2"></script>
+<script src="/js/cabinet-drawing.js?v=7"></script>
 <script src="/js/cabinet-free-wiring.js?v=2"></script>
-<script src="/js/cabinet-3d.js?v=6"></script>
-<script src="/js/solar-cabinet.js?v=5"></script>
+<script src="/js/cabinet-3d.js?v=7"></script>
+<script src="/js/solar-cabinet.js?v=6"></script>
 </body>
 </html>

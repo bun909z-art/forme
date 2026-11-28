@@ -176,3 +176,9 @@
   .cabinet-wire-stage:has(.cabinet-wire-inspector:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   .cabinet-wire-list { max-height: 250px; }
 }
+
+.cabinet-project-import { grid-column: 1 / -1; }
+.cabinet-project-import .cabinet-manual-fields { margin-top: 10px; }
+.cabinet-device-spec { border-top: 1px solid var(--line); padding-top: 5px; }
+.cabinet-device-spec summary { font-weight: 750; cursor: pointer; margin-bottom: 5px; }
+.cabinet-device-spec label { display: grid; gap: 3px; margin: 5px 0; }

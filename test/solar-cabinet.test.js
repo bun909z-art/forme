@@ -93,7 +93,7 @@ test('3D plans enforce DIN occupancy and wire bounds', () => {
   const result = run({ phase: 3, voltage: 400 });
   const model = CabinetPlan.create(result);
   const link = model.links.find(link => link.id === 'ats-eps');
-  assert.deepEqual(link.cores, ['A', 'B', 'C', 'N']);
+  assert.deepEqual(link.cores, ['L1', 'L2', 'L3', 'N']);
   const reference = CabinetPlan.sanitize(model);
   const part = model.devices.find(device => device.id === 'atsSwitch-0');
   const pvRail = model.layout.rails.findIndex(rail => rail.group === 'PV DC');
@@ -260,4 +260,49 @@ test('automatic route points are bounded and cannot introduce a new electrical c
   const plan = api.sanitize(model);
   assert.throws(() => api.sanitize(model, { ...plan, autoRoutes: { invented: [] } }), /không hợp lệ/);
   assert.throws(() => api.sanitize(model, { ...plan, autoRoutes: { 'ats-grid': [{ x: 1, y: 30 }] } }), /vượt mép/);
+});
+
+test('Demo profiles retain an individual bank and can be combined with unequal MPPT strings', () => {
+  const projects = require('../public/js/solar-project');
+  const hours = Array(24).fill(0);
+  hours[12] = 2.1;
+  const project = projects.validate({
+    type: 'maisonsolar-demo', version: 1, id: 'example-project-1', name: 'Khảo sát', savedAt: '2026-11-28T00:00:00Z',
+    design: { version: 1, fields: { demoHour: '13' }, mainPanels: [], annexPanels: [] },
+    inverters: [{ panel: 'Tấm pin 420 Wp', inverter: 'Inverter thử', phase: 3, acKw: 5, panelWp: 420,
+      strings: [6, 9], batteryKwh: 5.12, hour: 13, pvHours: hours }]
+  });
+  const profile = project.inverters[0];
+  assert.equal(project.inverters[0].hour, 13);
+  assert.equal(profile.project, 'Khảo sát');
+  const result = run({ voltage: 400, phase: 3, mpptModules: [6, 9], demoProfile: profile });
+  assert.equal(result.metrics.pvKw, 6.3);
+  assert.equal(result.metrics.vocCold, 379.67);
+  assert.equal(result.metrics.vmpHot, 164.86);
+  assert.throws(() => run({ mpptModules: [6, 9], parallel: 2 }), TypeError);
+  assert.throws(() => projects.profile({ ...profile, pvHours: [5] }), TypeError);
+  const api = require('../public/js/cabinet-plan');
+  const sim = require('../public/js/cabinet-sim');
+  const model = api.create(result);
+  const plan = api.sanitize(model);
+  const atNoon = sim.evaluate(model, plan, result, { pv: true, hour: 12 });
+  assert.equal(atNoon.pvKw, 2.1);
+  assert.equal(sim.evaluate(model, plan, result, { pv: true, hour: 0 }).pvKw, 0);
+});
+
+test('manual breaker settings affect simulation and legacy phase names migrate to L1/L2/L3', () => {
+  const api = require('../public/js/cabinet-plan');
+  const sim = require('../public/js/cabinet-sim');
+  const result = run({ phase: 3, voltage: 400 });
+  const model = api.create(result);
+  const plan = api.sanitize(model, { devices: {}, wires: {},
+    open: { 'grid-feed': ['A', 'C'] },
+    deviceSpecs: { 'atsLoad-0': { model: 'CB thử', amps: 1, volts: 400 } }
+  });
+  assert.deepEqual(plan.open['grid-feed'], ['L1', 'L3']);
+  assert.equal(api.deviceSpecRows(model, plan)[0].text, 'CB thử · 1 A · 400 V');
+  const output = sim.evaluate(model, plan, result, { evn: true, pv: false, position: 'I', loadBreaker: true });
+  assert.equal(output.loadOnline, false);
+  assert(output.alerts.some(item => item.text.includes('CB thử')));
+  assert.throws(() => api.sanitize(model, { ...plan, deviceSpecs: { 'atsLoad-0': { amps: -1 } } }), TypeError);
 });

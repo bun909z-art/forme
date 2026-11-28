@@ -22,7 +22,7 @@
   const maxRoutePoints = 24;
 
   const colors = {
-    L: '#ab332e', A: '#ab332e', B: '#c58d13', C: '#663aa2', N: '#3272b4',
+    L: '#ab332e', L1: '#ab332e', L2: '#c58d13', L3: '#663aa2', N: '#3272b4',
     '+': '#dc4d2c', '-': '#514557', PE: '#338549', SIG: '#267a77'
   };
 
@@ -72,7 +72,7 @@
       battery: { x: 402, y: layout.height - 18, label: 'PIN DC' },
       earth: { x: 492, y: layout.height - 18, label: 'PE' }
     };
-    const ac = input.phase === 3 ? ['A', 'B', 'C', 'N'] : ['L', 'N'];
+    const ac = input.phase === 3 ? ['L1', 'L2', 'L3', 'N'] : ['L', 'N'];
     const links = [];
     const connect = (id, title, from, to, cores, route = 'always') => {
       if (![from, to].every(endpoint => virtual[endpoint] || devices.some(part => part.id === endpoint))) return;
@@ -152,6 +152,16 @@
     return [...items.values()];
   }
 
+  function deviceSpecRows(model, plan = {}) {
+    return model.devices.flatMap(part => {
+      const spec = plan.deviceSpecs?.[part.id];
+      if (!spec || !mounted(part, plan)) return [];
+      const text = [spec.model, spec.amps && spec.amps + ' A', spec.volts && spec.volts + ' V',
+        spec.interruptKa && spec.interruptKa + ' kA'].filter(Boolean).join(' · ');
+      return [{ id: part.id, label: part.label, group: part.group, name: part.name || part.label, text }];
+    });
+  }
+
   function connected(model, plan, link, core) {
     const present = [link.from, link.to].every(id => model.virtual[id] || mounted(model.devices.find(part => part.id === id), plan));
     const open = plan.open?.[link.id] || [];
@@ -211,9 +221,10 @@
     if (value.open !== undefined) {
       if (!object(value.open)) throw new TypeError('Trạng thái dây không hợp lệ.');
       const open = {};
-      for (const [id, cores] of Object.entries(value.open)) {
+      for (const [id, saved] of Object.entries(value.open)) {
         const link = model.links.find(link => link.id === id);
-        if (!link || !Array.isArray(cores) || cores.some(core => !link.cores.includes(core))) {
+        const cores = Array.isArray(saved) && saved.map(core => ({ A: 'L1', B: 'L2', C: 'L3' }[core] || core));
+        if (!link || !cores || cores.some(core => !link.cores.includes(core))) {
           throw new TypeError('Lõi dây không thuộc tuyến đã chọn.');
         }
         if (cores.length) open[id] = link.cores.filter(core => cores.includes(core));
@@ -227,6 +238,26 @@
         throw new TypeError('Điểm dẫn dây phải nằm bên trong tủ.');
       }
       result.wires[id] = { x: point.x, y: point.y };
+    }
+    if (value.deviceSpecs !== undefined) {
+      if (!object(value.deviceSpecs)) throw new TypeError('Thông số thiết bị không hợp lệ.');
+      const specs = {};
+      const limits = { amps: 2000, volts: 2000, interruptKa: 200 };
+      for (const [id, spec] of Object.entries(value.deviceSpecs)) {
+        if (!model.devices.some(part => part.id === id) || !object(spec) ||
+            (spec.model !== undefined && (typeof spec.model !== 'string' || spec.model.length > 120))) {
+          throw new TypeError('Thông số thiết bị không hợp lệ.');
+        }
+        const clean = {};
+        if (spec.model?.trim()) clean.model = spec.model.trim();
+        for (const [key, max] of Object.entries(limits)) {
+          if (spec[key] === undefined) continue;
+          if (!Number.isFinite(spec[key]) || spec[key] <= 0 || spec[key] > max) throw new TypeError('Thông số thiết bị vượt giới hạn.');
+          clean[key] = spec[key];
+        }
+        if (Object.keys(clean).length) specs[id] = clean;
+      }
+      if (Object.keys(specs).length) result.deviceSpecs = specs;
     }
     if (value.autoRoutes !== undefined) {
       if (!object(value.autoRoutes)) throw new TypeError('Dữ liệu tuyến dây tự động không hợp lệ.');
@@ -276,7 +307,7 @@
     const points = [];
     for (const [id, position] of Object.entries(model.virtual)) {
       const pv = id === 'array' || id === 'inverter' || id === 'battery';
-      const names = id === 'earth' ? ['PE'] : pv ? ['+', '−'] : model.phase === 3 ? ['A', 'B', 'C', 'N'] : ['L', 'N'];
+      const names = id === 'earth' ? ['PE'] : pv ? ['+', '−'] : model.phase === 3 ? ['L1', 'L2', 'L3', 'N'] : ['L', 'N'];
       names.forEach((name, index) => {
         const x = position.x + (index - (names.length - 1) / 2) * 13;
         points.push({ key: id + ':' + index, label: position.label + ' · ' + name, device: id, x,
@@ -296,7 +327,9 @@
       for (const [side, edge, start, end] of rows) {
         for (let index = 0; index < poles; index++) {
           const n = index + 1;
-          const label = part.label + ' · ' + (part.name || part.id) + ' · ' + side + n;
+          const phase = model.phase === 3 && poles === 4 && (part.group === 'GRID AC' || part.group === 'ATS AC')
+            ? ' (' + ['L1', 'L2', 'L3', 'N'][index] + ')' : '';
+          const label = part.label + ' · ' + (part.name || part.id) + ' · ' + side + n + phase;
           points.push({ key: part.id + ':' + side + n, label, short: side + n, device: part.id,
             x: box.x + box.w * (start + (end - start) * n / (poles + 1)), y: box.y + box.h * edge });
         }
@@ -344,5 +377,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, deviceSpecRows, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railX, railY };
 });

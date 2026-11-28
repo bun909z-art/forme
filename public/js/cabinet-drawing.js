@@ -16,7 +16,7 @@
 
   const templateLayer = core => 'PLAN_' + ({ '+': 'POS', '-': 'NEG' }[core] || core);
   for (const [core, color] of Object.entries(CabinetPlan.colors)) {
-    const alias = { A: 'L', '+': 'POS', '-': 'NEG' }[core] || core;
+    const alias = { L1: 'L', L2: 'B', L3: 'C', '+': 'POS', '-': 'NEG' }[core] || core;
     palette[templateLayer(core)] = [color, '#ffffff', wireCadColors[alias]];
   }
 
@@ -41,7 +41,7 @@
     const { line, text } = drawing;
     const peY = drawing.height - 32;
     text(20, 26, 'SO DO MOT SOI - THAM KHAO', 16);
-    node(20, 63, 120, 'DAN PV', input.modules + ' tam/string', 'PV');
+    node(20, 63, 120, 'DAN PV', input.mpptModules ? input.mpptModules.join('/') + ' tam' : input.modules + ' tam/string', 'PV');
     node(180, 63, 105, input.parallel > 1 ? 'FU-PV / QS-DC' : 'QS-DC', 'x' + input.usedMppts + ' kenh MPPT', 'PV');
     node(350, 63, 130, 'INVERTER', input.acKw + ' kW / ' + input.phase + ' pha', 'FRAME');
     node(515, 151, 110, 'DIEM DAU LUOI', input.voltage + ' VAC', 'AC');
@@ -77,7 +77,7 @@
     const drawing = sheet(960, 470);
     if (!result.ats) return drawing;
     const { rect, line, text } = drawing;
-    const names = result.input.phase === 3 ? ['A', 'B', 'C', 'N'] : ['L', 'N'];
+    const names = result.input.phase === 3 ? ['L1', 'L2', 'L3', 'N'] : ['L', 'N'];
     text(22, 29, 'SO DO NGUYEN LY ATS ' + result.input.phase + ' PHA / ' + result.ats.poles + 'P', 18);
     const block = (x, y, w, h, title, detail) => {
       rect(x, y, w, h, 'AC');
@@ -282,6 +282,9 @@
     for (const item of result.bom) rows.push([item.group, item.name, item.spec, item.quantity, item.price || '', item.price ? item.total : '']);
     for (const part of CabinetPlan.accessories(CabinetPlan.create(result), result.plan)) {
       rows.push([part.group, part.name, 'Linh kiện bổ sung · bề rộng tham chiếu ' + part.modules + ' DIN', part.quantity, '', '']);
+    }
+    for (const item of CabinetPlan.deviceSpecRows(CabinetPlan.create(result), result.plan)) {
+      rows.push([item.group, item.label + ' · ' + item.name, 'Thông số nhập tay · ' + item.text, '', '', '']);
     }
     const escape = value => {
       const text = String(value);

@@ -73,6 +73,11 @@
     const manualTemplate = byId('cabinetManualShowTemplate');
     manualTemplate.checked = false;
     const status = byId('cabinetEditorStatus');
+    const partFields = { model: 'cabinetPartModel', amps: 'cabinetPartAmps', volts: 'cabinetPartVolts', interruptKa: 'cabinetPartInterrupt' };
+    const simHour = byId('cabinetSimHour');
+    byId('cabinetSimHourControl').hidden = !result.input.demoProfile;
+    simHour.replaceChildren(...Array.from({ length: 24 }, (_, hour) => new Option(String(hour).padStart(2, '0') + ':00', hour)));
+    simHour.value = String(result.input.demoProfile?.hour ?? 12);
     let plan = CabinetPlan.sanitize(model, result.plan);
     let yaw = 0, pitch = 0, zoom = 1;
     let isFlat = true;
@@ -183,13 +188,17 @@
 
     function refreshSimulation() {
       const state = Object.fromEntries(Object.entries(simulationInputs).map(([key, id]) => [key, byId(id).checked]));
-      simulation = CabinetSim.evaluate(model, plan, result, { ...state, position });
+      simulation = CabinetSim.evaluate(model, plan, result, { ...state, position, hour: Number(simHour.value) });
       const n = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
       const reading = (number, unit) => number === null ? '—' : n.format(number) + ' ' + unit;
       const metrics = [
         ['GRID inverter', simulation.gridOnline ? 'Có nguồn' : 'Mất nguồn'],
         ['MPPT có PV', simulation.mppts + '/' + result.input.usedMppts]
       ];
+      if (result.input.demoProfile) {
+        metrics.push(['PV theo giờ Demo', reading(simulation.pvKw, 'kW')]);
+        if (result.input.demoProfile.batteryKwh > 0) metrics.push(['Pin toàn hệ Demo', reading(result.input.demoProfile.batteryKwh, 'kWh')]);
+      }
       if (result.battery) metrics.push(['Pin DC', simulation.batteryOnline ? 'Có đường nối' : 'Tách nguồn']);
       if (result.ats) metrics.push(
         ['Nguồn tải', simulation.loadOnline ? simulation.source : 'Tách nguồn'],
@@ -231,6 +240,11 @@
         }
       }
       draw();
+    }
+
+    function fillSpec() {
+      const spec = plan.deviceSpecs?.[selectedDevice?.id];
+      for (const [key, id] of Object.entries(partFields)) byId(id).value = spec?.[key] ?? '';
     }
 
     function library() {
@@ -531,6 +545,7 @@
       byId('cabinetUndo').disabled = cursor === 0;
       byId('cabinetRedo').disabled = cursor === history.length - 1;
       onChange(CabinetPlan.sanitize(model, plan));
+      fillSpec();
       library();
       syncRail();
       manual.refresh();
@@ -735,6 +750,7 @@
       if (found && mode === 'devices') {
         selectedDevice = found.part;
         deviceSelect.value = found.part.id;
+        fillSpec();
         library();
         const box = CabinetPlan.bounds(model, found.part, plan);
         drag = { type: 'device', z: found.z, box, start: unproject(p, found.z) };
@@ -807,6 +823,7 @@
       selectedDevice = model.devices.find(part => part.id === id);
       if (!selectedDevice) return;
       armed = activate ? id : null;
+      fillSpec();
       status.textContent = activate ? 'Chọn vị trí để đặt ' + partName(selectedDevice) + '.' : partName(selectedDevice);
       library();
       draw();
@@ -833,6 +850,20 @@
       place(pointer(event));
     };
     byId('cabinetLibrarySearch').oninput = library;
+    simHour.onchange = simulate;
+    byId('cabinetPartSave').onclick = () => {
+      if (!selectedDevice) return;
+      const specs = {};
+      for (const [key, id] of Object.entries(partFields)) {
+        const input = byId(id);
+        if (!input.reportValidity()) return;
+        const value = input.value.trim();
+        if (value) specs[key] = key === 'model' ? value : input.valueAsNumber;
+      }
+      (plan.deviceSpecs ||= {})[selectedDevice.id] = specs;
+      status.textContent = 'Đã cập nhật thông số ' + partCode(selectedDevice) + '.';
+      commit();
+    };
     byId('cabinetLibraryScope').onchange = library;
     byId('cabinetRail').onchange = event => { selectedRail = Number(event.target.value); syncRail(); draw(); };
     byId('cabinetApplyRail').onclick = () => {
@@ -1010,6 +1041,7 @@
     manual.refresh();
     wireChoices();
     syncWire();
+    fillSpec();
     library();
     refreshSimulation();
     setMode('devices');

@@ -9,6 +9,8 @@
   const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
   const reading = (n, unit) => n === null ? 'Ngoài dải khảo sát' : value.format(n) + ' ' + unit;
   let sample;
+  let demoProfile;
+  let projects = [];
   let current;
   let draft;
   let enabled = true;
@@ -75,6 +77,7 @@
       if (input.type === 'checkbox') input.checked = restored;
       else input.value = restored;
     }
+    $('cabinetMpptModules').value = saved?.mpptModules?.join(', ') || '';
     syncOptionalFields();
   }
 
@@ -83,6 +86,8 @@
     const extras = CabinetPlan.accessories(model, result.plan);
     const rows = result.bom.concat(extras.map(part => ({
       name: part.name, spec: 'Linh kiện bổ sung · bề rộng tham chiếu ' + part.modules + ' DIN', quantity: part.quantity
+    })), CabinetPlan.deviceSpecRows(model, result.plan).map(item => ({
+      name: item.label + ' · ' + item.name, spec: 'Thông số nhập tay · ' + item.text, quantity: 1
     })));
     $('cabinetBom').replaceChildren(...rows.map(item => {
       const row = document.createElement('tr');
@@ -108,6 +113,8 @@
       ['Cáp PV theo sụt áp', reading(m.dcCable.size, 'mm²') + (m.dcCable.size ? ' · ' + reading(m.dcCable.drop, '%') : '')],
       ['Cáp AC theo sụt áp', reading(m.acCable.size, 'mm²') + (m.acCable.size ? ' · ' + reading(m.acCable.drop, '%') : '')]
     ];
+    if (result.input.mpptModules) pairs.push(['Tấm từng MPPT', result.input.mpptModules.join(' / ')]);
+    if (result.input.demoProfile) pairs.push(['Biến tần từ Demo', result.input.demoProfile.inverter]);
     if (result.ats) pairs.push(['Tải ưu tiên qua ATS', reading(result.ats.loadAmps, 'A') + ' · ' + result.ats.poles + 'P'],
       ['Cấp ATS tham chiếu', reading(result.ats.rating, 'A')]);
     if (result.battery) pairs.push(['Cáp pin theo sụt áp', reading(result.battery.size, 'mm²') +
@@ -135,7 +142,7 @@
     if (result.ats) {
       CabinetDrawing.paint($('cabinetAtsSchematic'), CabinetDrawing.atsSchematic(result));
       $('cabinetAtsCaption').textContent = 'ATS ' + result.ats.poles + 'P · ' +
-        (result.input.phase === 3 ? 'A, B, C, N' : 'L, N') +
+        (result.input.phase === 3 ? 'L1, L2, L3, N' : 'L, N') +
         ' · Nguồn I EVN, nguồn II BACKUP/EPS. Cổng GRID inverter tách khỏi đầu ra tải ưu tiên.';
     }
     try { result.plan = CabinetPlan.sanitize(CabinetPlan.create(result), draft); }
@@ -169,8 +176,11 @@
   async function calculate() {
     if (!enabled) return;
     const ticket = ++generation;
-    const input = Object.fromEntries([...form.elements].filter(control => control.name && !control.disabled)
+    const input = Object.fromEntries([...form.elements].filter(control => control.name && !control.disabled && control !== $('cabinetMpptModules'))
       .map(control => [control.name, control.type === 'checkbox' ? control.checked : Number(control.value)]));
+    const perMppt = $('cabinetMpptModules').value.trim();
+    if (perMppt) input.mpptModules = perMppt.split(',').map(value => value.trim() ? Number(value) : null);
+    if (demoProfile) input.demoProfile = demoProfile;
     $('cabinetInputStatus').textContent = 'Đang tính…';
     $('cabinetCalculate').disabled = true;
     try {
@@ -185,6 +195,76 @@
       if (ticket === generation) $('cabinetCalculate').disabled = false;
     }
   }
+
+  function projectSelection(id) {
+    const select = $('cabinetSavedProject');
+    select.replaceChildren(new Option('Chọn một dự án', ''), ...projects.map(record => new Option(record.name, record.id)));
+    select.value = id && projects.some(record => record.id === id) ? id : '';
+    selectProject();
+  }
+
+  function selectProject() {
+    const record = projects.find(item => item.id === $('cabinetSavedProject').value);
+    const bank = $('cabinetProjectBank');
+    const buttons = record?.inverters.map(item => {
+      const option = new Option(SolarProjects.label(item.index) + ' · ' + item.inverter + ' · ' + item.strings.length + ' string', item.index);
+      option.disabled = !item.strings.length || item.strings.length > 8 || item.strings.some(n => n > 50);
+      return option;
+    }) || [];
+    bank.replaceChildren(...buttons);
+    const available = buttons.some(button => !button.disabled);
+    $('cabinetApplyProject').disabled = !available;
+    $('cabinetProjectStatus').textContent = record
+      ? available ? 'Chọn một biến tần để thiết kế tủ. Các biến tần hợp lệ có 1–8 string và tối đa 50 tấm mỗi string.'
+        : 'Dự án chưa có biến tần với 1–8 string và tối đa 50 tấm mỗi string.'
+      : demoProfile ? 'Đang dùng ' + demoProfile.project + ' · ' + demoProfile.inverter + '.' : 'Lưu dự án ở Demo 3D hoặc chọn tệp JSON.';
+  }
+
+  $('cabinetSavedProject').onchange = selectProject;
+  $('cabinetImportFile').onclick = () => $('cabinetProjectFile').click();
+  $('cabinetProjectFile').onchange = async event => {
+    try {
+      const record = await SolarProjects.fromFile(event.target.files[0]);
+      projects = projects.filter(item => item.id !== record.id).concat(record);
+      projectSelection(record.id);
+      try { SolarProjects.save(record); }
+      catch { $('cabinetProjectStatus').textContent = 'Đã đọc tệp. Dự án dùng được trong lần mở trang này.'; }
+    } catch (err) { $('cabinetProjectStatus').textContent = err.message; }
+    finally { event.target.value = ''; }
+  };
+
+  $('cabinetApplyProject').onclick = () => {
+    const record = projects.find(item => item.id === $('cabinetSavedProject').value);
+    const bank = $('cabinetProjectBank');
+    if (!record || !bank.selectedOptions.length || bank.selectedOptions[0].disabled) return;
+    const selected = record.inverters[Number(bank.value)];
+    const controls = form.elements;
+    demoProfile = selected;
+    // Only transfer values actually present in Demo. Electrical manufacturer limits are entered here.
+    controls.acKw.value = selected.acKw;
+    controls.watts.value = selected.panelWp;
+    controls.modules.value = selected.strings[0];
+    controls.usedMppts.value = selected.strings.length;
+    controls.parallel.value = 1;
+    controls.mpptModules.value = selected.strings.join(', ');
+    if (selected.phase) {
+      controls.phase.value = selected.phase;
+      controls.voltage.value = selected.phase === 3 ? 400 : 230;
+    }
+    for (const key of ['pvMaxKw', 'dcMax', 'mpptMin', 'mpptMax', 'mpptAmps', 'mpptIsc', 'mppts', 'parallelMax',
+      'voc', 'vmp', 'isc', 'imp', 'vocTemp', 'vmpTemp', 'seriesFuse', 'tolerance', 'start']) controls[key].value = '';
+    for (const key of ['acMax', 'breakerMax', 'atsEpsKw', 'atsEpsAmps', 'atsEpsBreaker']) controls[key].value = 0;
+    controls.battery.checked = record.inverters.length === 1 && selected.batteryKwh > 0;
+    if (controls.battery.checked) for (const key of ['batMin', 'batMax', 'batAmps']) controls[key].value = '';
+    syncOptionalFields();
+    form.dispatchEvent(new Event('input'));
+    $('cabinetProjectStatus').textContent = 'Đã nhập ' + record.name + ' · ' + selected.inverter + ' · ' +
+      selected.strings.join('/') + ' tấm theo string.' +
+      (record.inverters.length > 1 && selected.batteryKwh > 0 ? ' Dung lượng pin trong Demo thuộc toàn hệ, hãy chọn nhánh pin cho tủ này.' : '') +
+      ' Điền thông số datasheet còn trống trước khi tính.';
+    controls.dcMax.closest('details').open = true;
+    controls.voc.closest('details').open = true;
+  };
 
   form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
   form.addEventListener('input', event => {
@@ -201,8 +281,13 @@
     $('cabinetEditorLink').hidden = true;
     current = null;
   });
-  form.addEventListener('invalid', event => { event.target.closest('details').open = true; }, true);
-  $('cabinetSample').onclick = () => { draft = undefined; loadInputs(); form.requestSubmit(); };
+  form.addEventListener('invalid', event => {
+    const details = event.target.closest('details');
+    if (details) details.open = true;
+  }, true);
+  $('cabinetSample').onclick = () => {
+    draft = undefined; demoProfile = undefined; loadInputs(); selectProject(); form.requestSubmit();
+  };
   $('cabinetExpand').hidden = !document.fullscreenEnabled;
   $('cabinetExpand').onclick = async () => {
     try {
@@ -240,9 +325,15 @@
       let saved;
       try { saved = JSON.parse(localStorage.getItem(draftKey)); } catch {}
       draft = saved?.plan;
+      if (saved?.input?.demoProfile) {
+        try { demoProfile = SolarProjects.profile(saved.input.demoProfile); } catch {}
+      }
       loadInputs(saved?.input);
+      projects = SolarProjects.list();
+      projectSelection(new URLSearchParams(location.search).get('project'));
       if (!form.checkValidity()) {
         draft = undefined;
+        demoProfile = undefined;
         loadInputs();
       }
       $('cabinetNotice').hidden = true;

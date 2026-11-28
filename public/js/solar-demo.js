@@ -40,11 +40,11 @@
       { id: 'demo-panel-610', name: 'Tấm pin mẫu', wattWp: 610 }
     ],
     inverter: [
-      { id: 'inv-deye-5k', name: 'Deye Hybrid 5kW 1 Pha (SUN-5K-SG03LP1-EU)', powerKw: 5 },
-      { id: 'inv-lux-6k', name: 'Luxpower SNA 6000W 1 Pha Hybrid', powerKw: 6 },
-      { id: 'inv-deye-8k', name: 'Deye Hybrid 8kW 1 Pha (SUN-8K-SG01LP1-EU)', powerKw: 8 },
-      { id: 'inv-deye-10k', name: 'Deye Hybrid 10kW 3 Pha (SUN-10K-SG04LP3-EU)', powerKw: 10 },
-      { id: 'inv-deye-12k', name: 'Deye Hybrid 12kW 3 Pha (SUN-12K-SG04LP3-EU)', powerKw: 12 },
+      { id: 'inv-deye-5k', phase: 1, name: 'Deye Hybrid 5kW 1 Pha (SUN-5K-SG03LP1-EU)', powerKw: 5 },
+      { id: 'inv-lux-6k', phase: 1, name: 'Luxpower SNA 6000W 1 Pha Hybrid', powerKw: 6 },
+      { id: 'inv-deye-8k', phase: 1, name: 'Deye Hybrid 8kW 1 Pha (SUN-8K-SG01LP1-EU)', powerKw: 8 },
+      { id: 'inv-deye-10k', phase: 3, name: 'Deye Hybrid 10kW 3 Pha (SUN-10K-SG04LP3-EU)', powerKw: 10 },
+      { id: 'inv-deye-12k', phase: 3, name: 'Deye Hybrid 12kW 3 Pha (SUN-12K-SG04LP3-EU)', powerKw: 12 },
       { id: 'demo-inverter-5', name: 'Biến tần hybrid mẫu', powerKw: 5 },
       { id: 'demo-inverter-8', name: 'Biến tần hybrid mẫu', powerKw: 8 }
     ],
@@ -178,7 +178,7 @@
     };
     const inverterGroup = (id, countId) => {
       const unit = selected('inverter', id);
-      return { name: unit.name, kw: Number(unit.powerKw), count: equipmentValue(countId) };
+      return { name: unit.name, phase: unit.phase || 0, kw: Number(unit.powerKw), count: equipmentValue(countId) };
     };
     const batteryGroup = (id, countId) => {
       const unit = selected('battery', id);
@@ -580,7 +580,22 @@
     return '';
   }
 
-  window.MaiSonSolarPlans = { availability: planAvailability, capture: capturePlan, restore: restorePlan };
+  function captureProject(name, id) {
+    const design = capturePlan();
+    const selectedPanel = equipment.panel.find(item => item.id === $('demoPanel').value);
+    const phases = settings.inverterGroups.flatMap(group => Array(group.count).fill(group.phase));
+    return SolarProjects.validate({
+      type: 'maisonsolar-demo', version: 1, id, name, savedAt: new Date().toISOString(), design,
+      inverters: settings.topology.banks.map((unit, index) => ({
+        inverter: unit.name, acKw: unit.kw, phase: phases[index], panel: selectedPanel.name, panelWp: selectedPanel.wattWp,
+        strings: settings.topology.strings.filter(string => string.inverter === index).map(string => string.count),
+        batteryKwh: model.capacity, hour: Number(hourInput.value),
+        pvHours: model.results.map(row => Math.min(unit.kw, Math.round(row.inverterProduction[index] * 1000) / 1000))
+      }))
+    });
+  }
+
+  window.MaiSonSolarPlans = { availability: planAvailability, capture: capturePlan, restore: restorePlan, captureProject };
   populateSelect('demoPanel', equipment.panel, 'wattWp', 'Wp');
   populateSelect('demoInverter', equipment.inverter, 'powerKw', 'kW');
   populateSelect('demoInverterAux', equipment.inverter, 'powerKw', 'kW', 'Không dùng nhóm 2');

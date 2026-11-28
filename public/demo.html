@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d1d1a" id="metaTheme">
 <link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-demo.css">
+<link rel="stylesheet" href="/css/solar-demo.css?v=2">
 </head>
 <body>
 <header class="topbar">
@@ -34,6 +34,22 @@
 </header>
 
 <main class="wrap demo-workspace" id="solarDemo">
+  <section class="demo-report demo-projects" aria-labelledby="demoProjectTitle">
+    <h2 id="demoProjectTitle">Dự án Demo 3D</h2>
+    <div class="demo-project-fields">
+      <label>Tên dự án <input id="demoProjectName" maxlength="100" placeholder="VD: Solar nhà phố"></label>
+      <label>Dự án đã lưu <select id="demoSavedProject"></select></label>
+    </div>
+    <div class="demo-project-actions">
+      <button class="demo-button" type="button" id="demoSaveProject">Lưu dự án</button>
+      <button class="demo-button" type="button" id="demoOpenProject">Mở dự án</button>
+      <button class="demo-button" type="button" id="demoDownloadProject">Tải JSON</button>
+      <button class="demo-button" type="button" id="demoImportProject">Nhập JSON</button>
+      <input id="demoProjectFile" type="file" accept=".json,application/json" hidden>
+      <a class="demo-button" id="demoToCabinet" href="/tu-dien-solar" hidden>Thiết kế tủ cho dự án</a>
+    </div>
+    <p id="demoProjectStatus" class="demo-muted" role="status"></p>
+  </section>
   <div class="demo-intro">
     <div>
       <h1>Mô phỏng điện mặt trời 3D</h1>
@@ -270,6 +286,8 @@
 <script src="/js/solar-roof.js"></script>
 <script src="/js/solar-roof-planner.js?v=2"></script>
 <script src="/js/solar-scene.js"></script>
-<script src="/js/solar-demo.js?v=2"></script>
+<script src="/js/solar-project.js"></script>
+<script src="/js/solar-demo.js?v=3"></script>
+<script src="/js/solar-demo-projects.js"></script>
 </body>
 </html>
