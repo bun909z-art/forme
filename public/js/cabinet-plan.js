@@ -28,26 +28,59 @@
 
   // Generic components for mechanical layout. The calculated circuit supplies its own ports and ratings.
   const catalog = [
-    ['mcb1', 'MCB 1P', 'MCB 1 cực', 'GRID AC', 1, 'mcb'],
-    ['mcb2', 'MCB 2P', 'MCB 2 cực', 'GRID AC', 2, 'mcb'],
-    ['mcb3', 'MCB 3P', 'MCB 3 cực', 'GRID AC', 3, 'mcb'],
-    ['mcb4', 'MCB 4P', 'MCB 4 cực', 'GRID AC', 4, 'mcb'],
-    ['mccb2', 'MCCB 2P', 'CB khối 2 cực', 'GRID AC', 5, 'mccb', 90],
-    ['mccb3', 'MCCB 3P', 'CB khối 3 cực', 'GRID AC', 6, 'mccb', 90],
-    ['mccb4', 'MCCB 4P', 'CB khối 4 cực', 'GRID AC', 8, 'mccb', 90],
-    ['rcbo', 'RCBO', 'CB bảo vệ quá dòng và dòng rò', 'GRID AC', 2, 'rcbo'],
-    ['rccb', 'RCCB', 'CB chống dòng rò', 'GRID AC', 4, 'rcbo'],
-    ['dcb', 'CB DC', 'CB cho nhánh DC', 'PV DC', 4, 'battery'],
-    ['km', 'KM', 'Contactor', 'GRID AC', 4, 'contactor'],
-    ['ol', 'OL', 'Rơ-le nhiệt', 'GRID AC', 3, 'overload'],
-    ['kt', 'KT', 'Rơ-le thời gian', 'ATS AC', 2, 'timer'],
-    ['em', 'EM', 'Đồng hồ điện đa năng', 'GRID AC', 4, 'meter'],
-    ['db', 'DB', 'Khối phân phối điện', 'GRID AC', 4, 'distribution'],
-    ['psu', 'PSU', 'Nguồn điều khiển 24 V DC', 'ATS AC', 5, 'supply']
+    ['mcb1', 'MCB 1P', 'Áptômát tép AC 1 cực (MCB)', 'GRID AC', 1, 'mcb'],
+    ['mcb2', 'MCB 2P', 'Áptômát tép AC 2 cực (MCB)', 'GRID AC', 2, 'mcb'],
+    ['mcb3', 'MCB 3P', 'Áptômát tép AC 3 cực (MCB)', 'GRID AC', 3, 'mcb'],
+    ['mcb4', 'MCB 4P', 'Áptômát tép AC 4 cực (MCB)', 'GRID AC', 4, 'mcb'],
+    ['mccb2', 'MCCB 2P', 'Áptômát vỏ đúc 2 cực (MCCB)', 'GRID AC', 5, 'mccb', 90],
+    ['mccb3', 'MCCB 3P', 'Áptômát vỏ đúc 3 cực (MCCB)', 'GRID AC', 6, 'mccb', 90],
+    ['mccb4', 'MCCB 4P', 'Áptômát vỏ đúc 4 cực (MCCB)', 'GRID AC', 8, 'mccb', 90],
+    ['rcbo', 'RCBO', 'Áptômát dòng dư tích hợp bảo vệ quá dòng (RCBO)', 'GRID AC', 2, 'rcbo'],
+    ['rccb', 'RCCB', 'Áptômát dòng dư dùng với bảo vệ quá dòng riêng (RCCB)', 'GRID AC', 4, 'rcbo'],
+    ['dcb', 'CB DC', 'Áptômát bảo vệ quá dòng DC', 'PV DC', 4, 'battery'],
+    ['km', 'KM', 'Công tắc tơ điện từ (contactor)', 'GRID AC', 4, 'contactor'],
+    ['ol', 'OL', 'Rơle nhiệt bảo vệ quá tải động cơ', 'GRID AC', 3, 'overload'],
+    ['kt', 'KT', 'Rơle thời gian', 'ATS AC', 2, 'timer'],
+    ['em', 'EM', 'Đồng hồ đo thông số điện đa chức năng', 'GRID AC', 4, 'meter'],
+    ['db', 'DB', 'Khối đầu nối phân phối điện', 'GRID AC', 4, 'distribution'],
+    ['psu', 'PSU', 'Bộ nguồn điều khiển đầu ra 24 V DC', 'ATS AC', 5, 'supply']
   ].flatMap(([key, label, name, group, modules, art, height]) =>
     Array.from({ length: /^mcb|^rcbo/.test(key) ? 3 : 2 }, (_, i) => ({
       id: 'catalog-' + key + '-' + (i + 1), label, name, group, modules, art, height, optional: true, library: key
     })));
+
+  const deviceRatings = {
+    mcb: { interrupt: 'Icn', note: 'Đối chiếu số cực, đặc tính tác động B/C/D, In, điện áp và Icn theo IEC 60898-1.' },
+    mccb: { interrupt: 'Icu', note: 'Đối chiếu In, Ue, Icu, Ics và đặc tính bộ bảo vệ theo IEC 60947-2. Ghi khả năng cắt tại đúng điện áp làm việc.' },
+    rcbo: { interrupt: 'Icn', note: 'Bảo vệ dòng dư và quá dòng. Kiểm tra IΔn, loại dòng dư, đặc tính quá dòng và Icn theo IEC 61009-1.' },
+    rccb: { note: 'Bảo vệ dòng dư. Kiểm tra IΔn, loại dòng dư, dòng ngắn mạch có điều kiện Inc và thiết bị bảo vệ quá dòng phối hợp theo IEC 61008-1.' },
+    dcb: { interrupt: 'DC', note: 'Xác minh khả năng cắt ở điện áp DC làm việc, sơ đồ cực nối tiếp, cực tính và chiều dòng theo tài liệu hãng.' },
+    km: { current: 'Ie', note: 'Chọn theo dòng làm việc Ie, điện áp Ue, cấp sử dụng như AC-1 hoặc AC-3 và điện áp cuộn hút Us.' },
+    ol: { note: 'Đối chiếu dải chỉnh dòng, cấp tác động và bộ bảo vệ ngắn mạch phối hợp.' },
+    kt: { note: 'Đối chiếu điện áp cấp Us, dải thời gian, chế độ định thời và tải tiếp điểm.' },
+    em: { note: 'Đối chiếu kiểu lưới, điện áp đo, dải dòng đo trực tiếp hoặc tỷ số biến dòng CT và cấp chính xác.' },
+    db: { note: 'Đối chiếu dòng định mức, số đầu ra, tiết diện dây và khả năng chịu ngắn mạch.' },
+    psu: { note: 'Đối chiếu dải điện áp đầu vào, đầu ra 24 V DC, dòng đầu ra và công suất theo tài liệu hãng.' },
+    'QS-DC': { current: 'Ie', note: 'Cầu dao cắt tải và cách ly PV. Đối chiếu Ue, Ie, cấp sử dụng DC-PV2 và sơ đồ cực theo IEC 60947-3.' },
+    'FU-PV': { interrupt: 'DC', note: 'Đối chiếu cấp gPV, In, điện áp định mức DC, khả năng cắt DC và đế cầu chảy phù hợp.' },
+    'SPD-DC': { current: null, note: 'Đối chiếu Ucpv, Up, Iscpv và thông số dòng xung theo loại SPD PV. Tham chiếu IEC 61643-31.' },
+    'SPD-AC': { current: null, note: 'Đối chiếu Uc, Up, dòng phóng danh định In, Imax hoặc Iimp theo loại SPD và bảo vệ dự phòng. Tham chiếu IEC 61643-11.' },
+    ATS: { current: 'Ie', note: 'Đối chiếu số cực, Ue, Ie, cấp sử dụng, Icw hoặc Iq và cấu hình trung tính theo IEC 60947-6-1.' },
+    'HL-ATS': { note: 'Đối chiếu điện áp mạch chỉ thị, màu và trạng thái tương ứng với các tiếp điểm phụ ATS.' },
+    'QF-BAT': { interrupt: 'DC', note: 'Đối chiếu điện áp DC, dòng sạc/xả liên tục, dòng ngắn mạch của bộ pin và khả năng làm việc hai chiều.' },
+    PE: { note: 'Thanh cái PE dùng để nối dây bảo vệ. Đối chiếu tiết diện dây, số điểm đấu và khả năng chịu dòng sự cố.' },
+    'XT-DC': { note: 'Đối chiếu điện áp DC, dòng định mức, tiết diện dây và phương thức kẹp.' },
+    'XT-AC': { note: 'Đối chiếu điện áp AC, dòng định mức, tiết diện dây và phương thức kẹp.' },
+    'XT-PE': { note: 'Cầu đấu dây bảo vệ PE. Đối chiếu tiết diện dây, phương thức kẹp và liên kết với thanh PE.' }
+  };
+  const acBreakerRating = { interrupt: 'Icn/Icu', note: 'Đối chiếu In, điện áp và số cực. Dùng Icn hoặc Icu theo loại áptômát và tiêu chuẩn ghi trên thiết bị.' };
+  const otherDeviceRating = {};
+
+  function ratingFields(part) {
+    if (!part) return otherDeviceRating;
+    const key = part.library?.replace(/^(mcb|mccb)\d$/, '$1') || part.label;
+    return deviceRatings[key] || (key.startsWith('QF-') ? acBreakerRating : otherDeviceRating);
+  }
 
   function create(result) {
     const { layout, input } = result;
@@ -78,17 +111,17 @@
       if (![from, to].every(endpoint => virtual[endpoint] || devices.some(part => part.id === endpoint))) return;
       links.push({ id, title, from, to, cores, route });
     };
-    connect('grid-feed', 'EVN → CB hòa lưới', 'evn', 'acBreaker-0', ac, 'grid');
-    connect('grid-port', 'CB hòa lưới → GRID inverter', 'acBreaker-0', 'grid', ac, 'grid');
+    connect('grid-feed', 'EVN → QF-AC hòa lưới', 'evn', 'acBreaker-0', ac, 'grid');
+    connect('grid-port', 'QF-AC → cổng GRID của biến tần', 'acBreaker-0', 'grid', ac, 'grid');
     connect('grid-spd', 'EVN → SPD AC (song song)', 'evn', 'acSpd-0', ac, 'grid');
     connect('grid-spd-pe', 'SPD AC → thanh PE', 'acSpd-0', 'terminals-0', ['PE']);
     connect('earth', 'Thanh PE → tiếp địa', 'terminals-0', 'earth', ['PE']);
-    connect('ats-grid-feed', 'EVN → CB nguồn I', 'evn', 'atsGrid-0', ac, 'grid');
-    connect('ats-grid', 'CB EVN → ATS nguồn I', 'atsGrid-0', 'atsSwitch-0', ac, 'grid');
-    connect('ats-eps-feed', 'BACKUP/EPS → CB nguồn II', 'eps', 'atsEps-0', ac, 'eps');
-    connect('ats-eps', 'CB EPS → ATS nguồn II', 'atsEps-0', 'atsSwitch-0', ac, 'eps');
-    connect('ats-out', 'ATS → CB tải ưu tiên', 'atsSwitch-0', 'atsLoad-0', ac, 'out');
-    connect('ats-load', 'CB tải → tải ưu tiên', 'atsLoad-0', 'load', ac, 'out');
+    connect('ats-grid-feed', 'EVN → QF-EVN nguồn I', 'evn', 'atsGrid-0', ac, 'grid');
+    connect('ats-grid', 'QF-EVN → ATS nguồn I', 'atsGrid-0', 'atsSwitch-0', ac, 'grid');
+    connect('ats-eps-feed', 'BACKUP/EPS → QF-EPS nguồn II', 'eps', 'atsEps-0', ac, 'eps');
+    connect('ats-eps', 'QF-EPS → ATS nguồn II', 'atsEps-0', 'atsSwitch-0', ac, 'eps');
+    connect('ats-out', 'ATS → QF-LOAD', 'atsSwitch-0', 'atsLoad-0', ac, 'out');
+    connect('ats-load', 'QF-LOAD → tải ưu tiên', 'atsLoad-0', 'load', ac, 'out');
     connect('ats-indicator', 'Vị trí ATS → cụm đèn I / 0 / II', 'atsSwitch-0', 'atsSignal-0', ['SIG']);
     connect('ats-pe', 'Vỏ ATS → thanh PE', 'atsSwitch-0', 'terminals-0', ['PE']);
     for (let i = 0; i < input.usedMppts; i++) {
@@ -98,15 +131,15 @@
         const name = 'MPPT ' + (i + 1) + ' / string ' + (string + 1);
         if (input.parallel > 1) {
           connect(line + '-fu', name + ' → gPV', 'array', fuse, ['+', '-']);
-          connect(line + '-qs', name + ' → dao PV', fuse, 'isolator-' + i, ['+', '-']);
-        } else connect(line + '-qs', name + ' → dao PV', 'array', 'isolator-' + i, ['+', '-']);
+          connect(line + '-qs', name + ' → QS-DC', fuse, 'isolator-' + i, ['+', '-']);
+        } else connect(line + '-qs', name + ' → QS-DC', 'array', 'isolator-' + i, ['+', '-']);
       }
-      connect('pv-out-' + i, 'Dao PV → inverter / MPPT ' + (i + 1), 'isolator-' + i, 'inverter', ['+', '-']);
+      connect('pv-out-' + i, 'QS-DC → MPPT ' + (i + 1) + ' của biến tần', 'isolator-' + i, 'inverter', ['+', '-']);
       connect('pv-spd-' + i, 'Nhánh SPD PV / MPPT ' + (i + 1), 'isolator-' + i, 'pvSpd-' + i, ['+', '-']);
       connect('pv-pe-' + i, 'SPD PV ' + (i + 1) + ' → thanh PE', 'pvSpd-' + i, 'terminals-0', ['PE']);
     }
-    connect('bat-source', 'Pin → bảo vệ DC', 'battery', 'batteryFuse-0', ['+', '-']);
-    connect('bat-inverter', 'Bảo vệ pin → inverter', 'batteryFuse-0', 'inverter', ['+', '-']);
+    connect('bat-source', 'Pin lưu trữ → QF-BAT', 'battery', 'batteryFuse-0', ['+', '-']);
+    connect('bat-inverter', 'QF-BAT → đầu vào pin của biến tần', 'batteryFuse-0', 'inverter', ['+', '-']);
     return { layout, devices, links, virtual, phase: input.phase };
   }
 
@@ -156,8 +189,10 @@
     return model.devices.flatMap(part => {
       const spec = plan.deviceSpecs?.[part.id];
       if (!spec || !mounted(part, plan)) return [];
-      const text = [spec.model, spec.amps && spec.amps + ' A', spec.volts && spec.volts + ' V',
-        spec.interruptKa && spec.interruptKa + ' kA'].filter(Boolean).join(' · ');
+      const { current = 'In', interrupt } = ratingFields(part);
+      const capacity = interrupt === 'DC' ? 'Khả năng cắt DC' : interrupt || 'Khả năng cắt';
+      const text = [spec.model, spec.amps && (current ? current + ' ' : '') + spec.amps + ' A',
+        spec.volts && spec.volts + ' V', spec.interruptKa && capacity + ' ' + spec.interruptKa + ' kA'].filter(Boolean).join(' · ');
       return [{ id: part.id, label: part.label, group: part.group, name: part.name || part.label, text }];
     });
   }
@@ -377,5 +412,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, deviceSpecRows, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, deviceSpecRows, ratingFields, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railX, railY };
 });

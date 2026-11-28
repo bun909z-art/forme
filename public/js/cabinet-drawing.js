@@ -45,7 +45,7 @@
     node(180, 63, 105, input.parallel > 1 ? 'FU-PV / QS-DC' : 'QS-DC', 'x' + input.usedMppts + ' kenh MPPT', 'PV');
     node(350, 63, 130, 'INVERTER', input.acKw + ' kW / ' + input.phase + ' pha', 'FRAME');
     node(515, 151, 110, 'DIEM DAU LUOI', input.voltage + ' VAC', 'AC');
-    node(350, 151, 130, 'QF-AC', 'Ib ' + metrics.acDesign + ' A', 'AC');
+    node(350, 151, 130, 'QF-AC', 'AC hoa luoi / Ib ' + metrics.acDesign + ' A', 'AC');
     line(140, 87, 180, 87, 'PV');
     line(285, 87, 350, 87, 'PV');
     line(415, 111, 415, 151, 'AC');
@@ -86,12 +86,12 @@
     };
     block(23, 105, 99, 62, 'EVN', 'Nguon I');
     block(23, 265, 132, 64, 'BACKUP / EPS', 'Nguon II');
-    block(278, 105, 135, 66, 'QF-EVN', 'Bao ve nguon I');
-    block(278, 265, 135, 66, 'QF-EPS', 'Bao ve nguon II');
+    block(278, 105, 135, 66, 'QF-EVN', 'Aptomat AC nguon I');
+    block(278, 265, 135, 66, 'QF-EPS', 'Aptomat AC nguon II');
     block(508, 92, 164, 255, 'ATS I - 0 - II', 'Chuyen ho / co lien dong');
     block(750, 186, 88, 70, 'QF-LOAD', 'Nhanh tai');
     block(866, 186, 82, 70, 'TAI UU TIEN', result.ats.loadAmps + ' A');
-    block(298, 45, 150, 47, 'QF-GRID', 'GRID inverter');
+    block(298, 45, 150, 47, 'QF-AC', 'Nhanh hoa luoi bien tan');
     block(726, 45, 208, 47, 'DEN BAO VI TRI ATS', 'I (do) / 0 (vang) / II (xanh)');
     names.forEach((name, pole) => {
       const step = pole * 10;
@@ -278,10 +278,10 @@
   }
 
   function saveCsv(result) {
-    const rows = [['Nhóm', 'Linh kiện', 'Yêu cầu sơ bộ', 'Số lượng', 'Đơn giá VND', 'Tạm tính VND']];
+    const rows = [['Nhóm', 'Thiết bị / vật tư', 'Yêu cầu kỹ thuật sơ bộ', 'Số lượng', 'Đơn giá VND', 'Tạm tính VND']];
     for (const item of result.bom) rows.push([item.group, item.name, item.spec, item.quantity, item.price || '', item.price ? item.total : '']);
     for (const part of CabinetPlan.accessories(CabinetPlan.create(result), result.plan)) {
-      rows.push([part.group, part.name, 'Linh kiện bổ sung · bề rộng tham chiếu ' + part.modules + ' DIN', part.quantity, '', '']);
+      rows.push([part.group, part.name, 'Thiết bị bổ sung · bề rộng tham chiếu ' + part.modules + ' môđun DIN', part.quantity, '', '']);
     }
     for (const item of CabinetPlan.deviceSpecRows(CabinetPlan.create(result), result.plan)) {
       rows.push([item.group, item.label + ' · ' + item.name, 'Thông số nhập tay · ' + item.text, '', '', '']);

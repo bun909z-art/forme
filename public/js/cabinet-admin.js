@@ -41,9 +41,9 @@
       row.className = 'adm-cabinet-part';
       const input = document.createElement('input');
       Object.assign(input, { name: key + 'Name', value: item.name, maxLength: 120, required: true });
-      const elements = [field('Tên linh kiện ' + item.label, input)];
-      if (item.modules) elements.push(field('Module DIN', number(key + 'Modules', item.modules, [1, 24], 1)));
-      elements.push(field('Giá (đ)', number(key + 'Price', item.price, [0, 1e9], 1)));
+      const elements = [field('Tên thiết bị ' + item.label, input)];
+      if (item.modules) elements.push(field('Bề rộng (môđun DIN)', number(key + 'Modules', item.modules, [1, 24], 1)));
+      elements.push(field('Đơn giá (đ)', number(key + 'Price', item.price, [0, 1e9], 1)));
       row.append(...elements);
       return row;
     }));

@@ -85,7 +85,7 @@
     const model = CabinetPlan.create(result);
     const extras = CabinetPlan.accessories(model, result.plan);
     const rows = result.bom.concat(extras.map(part => ({
-      name: part.name, spec: 'Linh kiện bổ sung · bề rộng tham chiếu ' + part.modules + ' DIN', quantity: part.quantity
+      name: part.name, spec: 'Thiết bị bổ sung · bề rộng tham chiếu ' + part.modules + ' môđun DIN', quantity: part.quantity
     })), CabinetPlan.deviceSpecRows(model, result.plan).map(item => ({
       name: item.label + ' · ' + item.name, spec: 'Thông số nhập tay · ' + item.text, quantity: 1
     })));

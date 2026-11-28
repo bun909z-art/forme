@@ -88,11 +88,11 @@
           <button type="button" class="cabinet-chip" id="cabinetRedo" disabled>Làm lại</button>
         </div>
         <div class="cabinet-lab-grid">
-          <aside class="cabinet-library" id="cabinetDeviceControls" aria-label="Thư viện linh kiện">
-            <label for="cabinetLibrarySearch">Linh kiện</label>
-            <input type="search" id="cabinetLibrarySearch" placeholder="Tìm ATS, CB, SPD…">
-            <select id="cabinetLibraryScope" aria-label="Nguồn linh kiện">
-              <option value="all">Tất cả linh kiện</option>
+          <aside class="cabinet-library" id="cabinetDeviceControls" aria-label="Thư viện thiết bị">
+            <label for="cabinetLibrarySearch">Thiết bị và phụ kiện</label>
+            <input type="search" id="cabinetLibrarySearch" placeholder="Tìm MCB, MCCB, ATS, SPD…">
+            <select id="cabinetLibraryScope" aria-label="Phạm vi thư viện thiết bị">
+              <option value="all">Tất cả thiết bị</option>
               <option value="project">Trong phương án</option>
               <option value="catalog">Thư viện bổ sung</option>
             </select>
@@ -102,11 +102,12 @@
             <select id="cabinetDevice"></select>
             <button type="button" class="cabinet-chip" id="cabinetPlaceDevice">Tìm chỗ trên ray</button>
             <details class="cabinet-device-spec" id="cabinetDeviceSpec">
-              <summary>Thông số linh kiện</summary>
-              <label>Mã hoặc model <input id="cabinetPartModel" maxlength="120"></label>
-              <label>Dòng định mức (A) <input id="cabinetPartAmps" type="number" min="0.01" max="2000" step="any"></label>
+              <summary>Thông số kỹ thuật thiết bị</summary>
+              <p class="cabinet-muted" id="cabinetPartNote"></p>
+              <label>Mã thiết bị theo catalogue <input id="cabinetPartModel" maxlength="120"></label>
+              <label id="cabinetPartCurrentField"><span id="cabinetPartCurrentLabel">Dòng điện định mức (A)</span> <input id="cabinetPartAmps" type="number" min="0.01" max="2000" step="any"></label>
               <label>Điện áp định mức (V) <input id="cabinetPartVolts" type="number" min="0.01" max="2000" step="any"></label>
-              <label>Khả năng cắt (kA) <input id="cabinetPartInterrupt" type="number" min="0.01" max="200" step="any"></label>
+              <label id="cabinetPartInterruptField"><span id="cabinetPartInterruptLabel">Khả năng cắt ngắn mạch (kA)</span> <input id="cabinetPartInterrupt" type="number" min="0.01" max="200" step="any"></label>
               <button class="cabinet-chip" id="cabinetPartSave" type="button">Lưu thông số</button>
             </details>
             <button type="button" class="cabinet-chip" id="cabinetParkDevice">Đưa khỏi mặt tủ</button>
@@ -181,7 +182,7 @@
           <canvas id="cabinetModel" width="900" height="760" role="img" aria-label="Bàn thiết kế tủ điện. Kéo ảnh linh kiện trên ray hoặc nối hai cổng được đánh số."></canvas>
           <aside class="cabinet-wire-inspector" id="cabinetWireInspector" aria-labelledby="cabinetWireInspectorTitle" hidden>
             <h3 id="cabinetWireInspectorTitle">Đầu nối và màu dây</h3>
-            <label class="cabinet-wire-filter">Tìm tuyến<input type="search" id="cabinetWireSearch" placeholder="EVN, ATS, CB…"></label>
+            <label class="cabinet-wire-filter">Tìm tuyến<input type="search" id="cabinetWireSearch" placeholder="EVN, ATS, QF-AC…"></label>
             <div id="cabinetWireList" class="cabinet-wire-list"></div>
             <p class="cabinet-muted">Chọn một dòng để làm nổi tuyến trên mặt tủ.</p>
           </aside>
@@ -222,7 +223,7 @@
           <button class="cabinet-button secondary" type="button" id="cabinetCsv">Tải CSV</button>
         </div>
         <div class="cabinet-table" tabindex="0" aria-label="Bảng linh kiện có thể cuộn ngang">
-          <table><thead><tr><th scope="col">Linh kiện</th><th scope="col">Yêu cầu sơ bộ</th><th scope="col">SL</th><th scope="col">Tạm tính</th></tr></thead><tbody id="cabinetBom"></tbody></table>
+          <table><thead><tr><th scope="col">Thiết bị / vật tư</th><th scope="col">Yêu cầu kỹ thuật sơ bộ</th><th scope="col">SL</th><th scope="col">Tạm tính</th></tr></thead><tbody id="cabinetBom"></tbody></table>
         </div>
         <p id="cabinetTotal" class="cabinet-total"></p>
       </section>
@@ -260,12 +261,12 @@
 <script src="/js/live-updates.js?v=2"></script>
 <script src="/js/solar-inverters.js"></script>
 <script src="/js/solar-project.js?v=3"></script>
-<script src="/js/cabinet-plan.js?v=6"></script>
+<script src="/js/cabinet-plan.js?v=7"></script>
 <script src="/js/cabinet-routing.js"></script>
 <script src="/js/cabinet-sim.js?v=2"></script>
-<script src="/js/cabinet-drawing.js?v=7"></script>
+<script src="/js/cabinet-drawing.js?v=8"></script>
 <script src="/js/cabinet-free-wiring.js?v=2"></script>
-<script src="/js/cabinet-3d.js?v=7"></script>
-<script src="/js/solar-cabinet.js?v=8"></script>
+<script src="/js/cabinet-3d.js?v=8"></script>
+<script src="/js/solar-cabinet.js?v=9"></script>
 </body>
 </html>

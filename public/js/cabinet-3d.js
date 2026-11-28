@@ -244,6 +244,13 @@
 
     function fillSpec() {
       const spec = plan.deviceSpecs?.[selectedDevice?.id];
+      const { current, interrupt, note } = CabinetPlan.ratingFields(selectedDevice);
+      byId('cabinetPartNote').textContent = note || '';
+      byId('cabinetPartCurrentField').hidden = current === null && !spec?.amps;
+      byId('cabinetPartCurrentLabel').textContent = current === 'Ie'
+        ? 'Dòng điện làm việc Ie (A)' : current === null ? 'Giá trị dòng đã nhập (A)' : 'Dòng điện định mức In (A)';
+      byId('cabinetPartInterruptField').hidden = !interrupt && !spec?.interruptKa;
+      byId('cabinetPartInterruptLabel').textContent = 'Khả năng cắt ngắn mạch' + (interrupt ? ' ' + interrupt : '') + ' (kA)';
       for (const [key, id] of Object.entries(partFields)) byId(id).value = spec?.[key] ?? '';
     }
 
