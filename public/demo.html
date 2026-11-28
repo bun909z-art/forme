@@ -8,8 +8,9 @@
 <link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
 <link rel="stylesheet" href="/css/solar-demo.css?v=4">
+<link rel="stylesheet" href="/css/solar-suite.css?v=1" media="screen">
 </head>
-<body>
+<body class="solar-suite suite-demo suite-default">
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/" aria-label="Tính Pin Lưu Trữ"><img id="brandLogo" src="/assets/logo-default.jpg?v=mss" alt="Công Ty TNHH Mai Sơn Solar"></a>
@@ -34,29 +35,20 @@
 </header>
 
 <main class="wrap demo-workspace" id="solarDemo">
-  <section class="demo-report demo-projects" aria-labelledby="demoProjectTitle">
-    <h2 id="demoProjectTitle">Dự án Demo 3D</h2>
-    <div class="demo-project-fields">
-      <label>Tên dự án <input id="demoProjectName" maxlength="100" placeholder="VD: Solar nhà phố"></label>
-      <label>Dự án đã lưu <select id="demoSavedProject"></select></label>
-    </div>
-    <div class="demo-project-actions">
-      <button class="demo-button" type="button" id="demoSaveProject">Lưu dự án</button>
-      <button class="demo-button" type="button" id="demoOpenProject">Mở dự án</button>
-      <button class="demo-button" type="button" id="demoDownloadProject">Tải JSON</button>
-      <button class="demo-button" type="button" id="demoImportProject">Nhập JSON</button>
-      <input id="demoProjectFile" type="file" accept=".json,application/json" hidden>
-      <a class="demo-button" id="demoToCabinet" href="/tu-dien-solar" hidden>Thiết kế tủ cho dự án</a>
-    </div>
-    <p id="demoProjectStatus" class="demo-muted" role="status"></p>
-  </section>
   <div class="demo-intro">
     <div>
       <h1>Mô phỏng điện mặt trời 3D</h1>
       <p>Tự thiết kế mái, bố trí tấm pin và xem hệ hybrid vận hành trong một ngày giả lập.</p>
     </div>
-    <a class="demo-button" href="/tuvan">Tính Pin Lưu Trữ</a>
   </div>
+
+  <nav class="suite-demo-navigation" aria-label="Điều hướng mô phỏng">
+    <a href="#demoSceneTitle">Mô hình 3D</a>
+    <a href="#demoSettings">Cấu hình</a>
+    <a href="#demoRoofEditor">Bố trí mái</a>
+    <a href="#demoSystemTitle">Dòng điện</a>
+    <a href="#demoProjects">Dự án</a>
+  </nav>
 
   <div class="demo-layout">
     <aside class="demo-config">
@@ -174,6 +166,24 @@
     </aside>
 
     <div class="demo-results">
+      <section class="demo-scene" aria-labelledby="demoSceneTitle">
+        <div class="demo-scene-head">
+          <div><h2 id="demoSceneTitle">Mái nhà và giàn pin</h2><p id="demoSceneMeta"></p></div>
+          <div class="demo-rotation" role="group" aria-label="Góc nhìn mô hình">
+            <button type="button" data-rotate="-1" aria-label="Xoay sang trái" title="Xoay sang trái">↶</button>
+            <button type="button" data-rotate="1" aria-label="Xoay sang phải" title="Xoay sang phải">↷</button>
+          </div>
+        </div>
+        <canvas id="demoCanvas" width="720" height="380" role="img" aria-label="Mô hình 3D mái nhà có các tấm pin mặt trời">Mô hình mái nhà được mô tả trong cấu hình thiết bị.</canvas>
+        <div class="demo-time">
+          <button type="button" id="demoPlay" aria-pressed="false">Chạy 24 giờ</button>
+          <button type="button" id="demoWeatherMotion" aria-pressed="true">Hiệu ứng thời tiết</button>
+          <label for="demoHour">Giờ mặt trời <output id="demoHourLabel" for="demoHour">12:00</output></label>
+          <input id="demoHour" type="range" min="0" max="23" step="1" value="12">
+        </div>
+        <dl class="demo-hourly" id="demoHourStats"></dl>
+      </section>
+
       <details class="demo-report demo-roof-editor" id="demoRoofEditor" open>
         <summary>Thiết kế mái &amp; bố trí tấm pin <span class="demo-roof-result" id="demoRoofResult"></span></summary>
         <div class="demo-roof-switch">
@@ -234,24 +244,6 @@
         </div>
         <a class="demo-plan-view" href="#demoSceneTitle">Xem mô hình 3D ↓</a>
       </details>
-
-      <section class="demo-scene" aria-labelledby="demoSceneTitle">
-        <div class="demo-scene-head">
-          <div><h2 id="demoSceneTitle">Mái nhà và giàn pin</h2><p id="demoSceneMeta"></p></div>
-          <div class="demo-rotation" role="group" aria-label="Góc nhìn mô hình">
-            <button type="button" data-rotate="-1" aria-label="Xoay sang trái" title="Xoay sang trái">↶</button>
-            <button type="button" data-rotate="1" aria-label="Xoay sang phải" title="Xoay sang phải">↷</button>
-          </div>
-        </div>
-        <canvas id="demoCanvas" width="720" height="380" role="img" aria-label="Mô hình 3D mái nhà có các tấm pin mặt trời">Mô hình mái nhà được mô tả trong cấu hình thiết bị.</canvas>
-        <div class="demo-time">
-          <button type="button" id="demoPlay" aria-pressed="false">Chạy 24 giờ</button>
-          <button type="button" id="demoWeatherMotion" aria-pressed="true">Hiệu ứng thời tiết</button>
-          <label for="demoHour">Giờ mặt trời <output id="demoHourLabel" for="demoHour">12:00</output></label>
-          <input id="demoHour" type="range" min="0" max="23" step="1" value="12">
-        </div>
-        <dl class="demo-hourly" id="demoHourStats"></dl>
-      </section>
 
       <section class="demo-report demo-system" aria-labelledby="demoSystemTitle">
         <div class="demo-system-head">
@@ -325,6 +317,22 @@
       </section>
     </div>
   </div>
+  <section class="demo-report demo-projects" id="demoProjects" aria-labelledby="demoProjectTitle">
+    <h2 id="demoProjectTitle">Dự án Demo 3D</h2>
+    <div class="demo-project-fields">
+      <label>Tên dự án <input id="demoProjectName" maxlength="100" placeholder="VD: Solar nhà phố"></label>
+      <label>Dự án đã lưu <select id="demoSavedProject"></select></label>
+    </div>
+    <div class="demo-project-actions">
+      <button class="demo-button" type="button" id="demoSaveProject">Lưu dự án</button>
+      <button class="demo-button" type="button" id="demoOpenProject">Mở dự án</button>
+      <button class="demo-button" type="button" id="demoDownloadProject">Tải JSON</button>
+      <button class="demo-button" type="button" id="demoImportProject">Nhập JSON</button>
+      <input id="demoProjectFile" type="file" accept=".json,application/json" hidden>
+      <a class="demo-button" id="demoToCabinet" href="/tu-dien-solar" hidden>Thiết kế tủ cho dự án</a>
+    </div>
+    <p id="demoProjectStatus" class="demo-muted" role="status"></p>
+  </section>
 </main>
 <dialog class="demo-inverter-dialog" id="demoInverterDialog" aria-labelledby="demoInverterEditorTitle">
   <form id="demoInverterEditor">
@@ -380,7 +388,7 @@
 </section>
 
 <footer class="site-footer"><div class="wrap" id="demoCompany">Công Ty TNHH Mai Sơn Solar</div></footer>
-<script src="/js/site-theme.js?v=38"></script>
+<script src="/js/site-theme.js?v=39"></script>
 <script src="/js/site-contact.js"></script>
 <script src="/js/live-updates.js?v=2"></script>
 <script src="/js/solar-model.js?v=3"></script>

@@ -7,8 +7,9 @@
 <meta name="theme-color" content="#F26A1B" id="metaTheme">
 <link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
+<link rel="stylesheet" href="/css/solar-suite.css?v=1" media="screen">
 </head>
-<body>
+<body class="solar-suite suite-calc suite-default">
 
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -37,7 +38,7 @@
 </header>
 
 <section class="hero-banner" id="heroSection">
-  <div class="hero-glow" aria-hidden="true"></div>
+  <img class="suite-hero-photo" src="/assets/solar-home.jpg" width="1536" height="1024" alt="" fetchpriority="high">
   <div class="wrap hero-inner" id="heroInner">
     <div class="hero-badge" id="heroBadge">
       <span class="dot"></span>
@@ -45,6 +46,7 @@
     </div>
     <h1 id="heroTitle">Tính Pin Lưu Trữ</h1>
     <p id="heroSubtitle">Từ hóa đơn tiền điện EVN của khách, quy đổi ra sản lượng kWh và tính dung lượng pin cần lưu cho buổi tối.</p>
+    <a class="suite-primary-link" href="#mainWrap">Bắt đầu tính pin <span aria-hidden="true">↓</span></a>
   </div>
 </section>
 
@@ -383,7 +385,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/js/calculator.js"></script>
-<script src="/js/site-theme.js?v=38"></script>
+<script src="/js/site-theme.js?v=39"></script>
 <script src="/js/site-contact.js"></script>
 <script src="/js/live-updates.js?v=2"></script>
 <script src="/js/app.js?v=46"></script>

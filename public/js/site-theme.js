@@ -109,6 +109,15 @@
     for (const [key, value] of Object.entries(variables)) style.setProperty(key, value);
     document.body.classList.toggle('dark-mode', dark);
     document.body.classList.toggle('coordinated-theme', coordinated);
+    const suite = document.body.classList.contains('solar-suite');
+    if (suite) {
+      const defaultColors = {
+        '--primary': '#f26a1b', '--primary-deep': '#d9560b', '--grad-end': '#ffb400',
+        '--bg': '#f3f5f9', '--card': '#ffffff', '--ink': '#111827', '--ink-2': '#4b5563'
+      };
+      document.body.classList.toggle('suite-default', !dark && !coordinated &&
+        Object.entries(defaultColors).every(([key, color]) => variables[key].toLowerCase() === color));
+    }
     document.body.classList.toggle('show-admin-link', cfg.branding?.showAdminLink === true);
     document.body.classList.toggle('solar-demo-off', cfg.sections?.showSolarDemo === false);
     if (typeof cfg.cabinetEnabled === 'boolean') {
@@ -117,7 +126,8 @@
       });
     }
     const meta = document.getElementById('metaTheme');
-    if (meta) meta.content = coordinated ? variables['--theme-band'] : variables['--primary'];
+    if (meta) meta.content = suite ? (coordinated ? variables['--theme-band'] : '#101d32')
+      : coordinated ? variables['--theme-band'] : variables['--primary'];
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = { resolve };
