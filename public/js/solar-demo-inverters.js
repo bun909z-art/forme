@@ -108,7 +108,6 @@
     refresh(selected.id.startsWith('custom-') ? selected.id : '');
     fill(selected);
     resetAnalysis();
-    $('demoInverterTarget').value = 'demoInverter';
     status.textContent = '';
     dialog.showModal();
   };
@@ -159,7 +158,7 @@
         id, name: $('demoCustomInverterName').value, powerKw: $('demoCustomInverterPower').valueAsNumber,
         phase: Number($('demoCustomInverterPhase').value), technical, datasheet: sourceName
       });
-      DemoInverterCatalog.apply(item, $('demoInverterTarget').value);
+      DemoInverterCatalog.apply(item);
       dialog.close();
       $('demoProjectStatus').textContent = 'Đã lưu và chọn biến tần ' + item.name + '.';
     } catch (err) {

@@ -92,11 +92,6 @@
             </div>
             <label>Số biến tần chính<input id="demoInverterCount" type="number" min="1" max="8" step="1" value="1" required></label>
             <button type="button" class="demo-button" id="demoEditInverter">Thông số biến tần và nhập datasheet</button>
-            <details class="demo-equipment-details" id="demoAuxSettings">
-              <summary>Biến tần bổ sung</summary>
-              <label>Model biến tần bổ sung<select id="demoInverterAux"></select></label>
-              <label id="demoInverterAuxFields" hidden>Số biến tần bổ sung<input id="demoInverterCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
-            </details>
           </div>
           <div class="demo-fields">
             <label>Dung lượng mỗi bộ pin (kWh)<input id="demoBatteryKwh" type="number" min="0" max="1000" step="any" value="5.12" required></label>
@@ -337,10 +332,7 @@
       <h2 id="demoInverterEditorTitle">Mẫu biến tần riêng</h2>
       <button type="button" class="demo-button" id="demoInverterClose">Đóng</button>
     </div>
-    <div class="demo-project-fields demo-inverter-top">
-      <label>Mẫu muốn sửa <select id="demoCustomInverterList"></select></label>
-      <label>Dùng cho <select id="demoInverterTarget"><option value="demoInverter">Biến tần chính</option><option value="demoInverterAux">Biến tần bổ sung</option></select></label>
-    </div>
+    <label>Mẫu muốn sửa <select id="demoCustomInverterList"></select></label>
     <section class="demo-datasheet" aria-label="Nhập datasheet biến tần">
       <label>Tải datasheet PDF hoặc TXT
         <input type="file" id="demoDatasheetFile" accept=".pdf,application/pdf,.txt,text/plain">
@@ -397,9 +389,9 @@
 <script src="/js/solar-scene.js"></script>
 <script src="/js/solar-inverters.js"></script>
 <script src="/js/solar-project.js?v=3"></script>
-<script src="/js/solar-demo.js?v=6"></script>
-<script src="/js/solar-demo-projects.js"></script>
+<script src="/js/solar-demo.js?v=7"></script>
+<script src="/js/solar-demo-projects.js?v=2"></script>
 <script src="/js/inverter-datasheet.js"></script>
-<script src="/js/solar-demo-inverters.js?v=2"></script>
+<script src="/js/solar-demo-inverters.js?v=3"></script>
 </body>
 </html>

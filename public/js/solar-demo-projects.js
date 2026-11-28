@@ -33,6 +33,7 @@
     name.value = record.name;
     refresh();
     status.textContent = note || 'Đã mở dự án ' + record.name + '.';
+    return note;
   }
 
   $('demoSaveProject').onclick = () => {
@@ -59,10 +60,10 @@
     if (!file) return;
     try {
       const imported = await SolarProjects.fromFile(file);
-      open(imported);
+      const note = open(imported);
       active = SolarProjects.save(imported);
       refresh();
-      status.textContent = 'Đã nhập và mở dự án ' + active.name + '.';
+      status.textContent = 'Đã nhập và mở dự án ' + active.name + '.' + (note ? ' ' + note : '');
     } catch (err) { status.textContent = err.message; }
     finally { event.target.value = ''; }
   };

@@ -98,12 +98,6 @@
   $('demoSettings').open = !matchMedia('(max-width: 820px)').matches;
   $('demoRoofEditor').open = !matchMedia('(max-width: 700px)').matches;
 
-  function populateSelect(id, items, field, unit, emptyLabel) {
-    const select = $(id);
-    if (emptyLabel) select.add(new Option(emptyLabel, ''));
-    for (const item of items) select.add(new Option(item.name + ' · ' + format.format(item[field]) + ' ' + unit, item.id));
-  }
-
   function readRoof(suffix = '') {
     const input = id => $(id + suffix);
     const type = input('demoRoofType').value;
@@ -158,11 +152,8 @@
     const batteryKwh = equipmentValue('demoBatteryKwh');
     const batteryCount = equipmentValue('demoBatteryUnits');
     const hasBattery = batteryKwh > 0 && batteryCount > 0;
-    const inverterAuxOn = Boolean($('demoInverterAux').value);
     $('demoInitialSocField').hidden = !hasBattery;
     $('demoInitialSoc').disabled = !hasBattery;
-    $('demoInverterAuxFields').hidden = !inverterAuxOn;
-    $('demoInverterCountAux').disabled = !inverterAuxOn;
     const main = readRoof();
     const aux = enableAnnex.checked ? readRoof('Aux') : null;
     const roofErrors = [main.error[0], aux?.error[0]].filter(Boolean);
@@ -175,11 +166,6 @@
     const mainInverter = getMainInverter();
     const inverterGroups = [{ name: mainInverter.name || 'Biến tần chính', phase: mainInverter.phase,
       kw: equipmentValue('demoInverterPower'), technical: mainInverter.technical, count: equipmentValue('demoInverterCount') }];
-    if (inverterAuxOn) {
-      const unit = equipment.inverter.find(item => item.id === $('demoInverterAux').value);
-      inverterGroups.push({ name: unit.name, phase: unit.phase || 0, technical: unit.technical,
-        kw: unit.powerKw, count: equipmentValue('demoInverterCountAux') });
-    }
     const arrays = [
       ...layout.arrays.map(array => ({ ...array, roof: 'Mái chính' })),
       ...(auxLayout?.arrays || []).map(array => ({ ...array, roof: 'Mái phụ' }))
@@ -530,8 +516,7 @@
       version: 1,
       fields,
       mainPanels: positions(settings.panels),
-      customInverters: equipment.inverter.filter(item => item.id.startsWith('custom-') &&
-        [fields.demoInverter, fields.demoInverterAux].includes(item.id)),
+      customInverters: equipment.inverter.filter(item => item.id.startsWith('custom-') && item.id === fields.demoInverter),
       annexPanels: positions(settings.annex?.panels || []),
       summary: {
         panelCount: settings.panelCount, solarKw: model.dcKw, batteryKwh: model.capacity,
@@ -566,7 +551,8 @@
     if (plan?.version !== 1 || !plan.fields || !Array.isArray(plan.mainPanels) || !Array.isArray(plan.annexPanels)) {
       throw new Error('Phương án đã lưu không hợp lệ.');
     }
-    for (const item of plan.customInverters || []) installInverter(SolarInverters.validate(item));
+    const mainModel = plan.customInverters?.find(item => item.id === plan.fields.demoInverter);
+    if (mainModel) installInverter(SolarInverters.validate(mainModel));
     const fields = migrateEquipmentFields(plan.fields);
     const changes = [];
     let equipmentChanged = false;
@@ -586,7 +572,6 @@
       if (input.type === 'checkbox') input.checked = value;
       else input.value = value;
     }
-    if ($('demoInverterAux').value) $('demoAuxSettings').open = true;
     // The change handler initializes the annex bearing only for newly added roofs.
     if (enableAnnex.checked) annexInitialized = true;
     enableAnnex.dispatchEvent(new Event('change'));
@@ -595,10 +580,12 @@
     if (!mainRestored) roofPlanner.reflow();
     if (!annexRestored) annexPlanner.reflow();
     simulate();
+    const notes = [];
+    if (plan.fields.demoInverterAux) notes.push('Dự án cũ có biến tần bổ sung. Demo 3D đã mở cấu hình của biến tần chính.');
     if (equipmentChanged || !mainRestored || !annexRestored) {
-      return 'Thiết bị hoặc kích thước mái đã thay đổi. Hãy kiểm tra cấu hình và cách xếp tấm sau khi mở phương án.';
+      notes.push('Thiết bị hoặc kích thước mái đã thay đổi. Hãy kiểm tra cấu hình và cách xếp tấm sau khi mở phương án.');
     }
-    return '';
+    return notes.join(' ');
   }
 
   function captureProject(name, id) {
@@ -617,14 +604,6 @@
     });
   }
 
-  function renderInverterChoices() {
-    const control = $('demoInverterAux');
-    const previous = control.value;
-    control.replaceChildren();
-    populateSelect(control.id, equipment.inverter, 'powerKw', 'kW', 'Không dùng biến tần bổ sung');
-    if (Array.from(control.options).some(option => option.value === previous)) control.value = previous;
-  }
-
   function getMainInverter() {
     const id = $('demoInverter').value;
     const selected = equipment.inverter.find(item => item.id === id);
@@ -632,32 +611,26 @@
       phase: Number($('demoInverterPhase').value) };
   }
 
-  function installInverter(item, target) {
+  function installInverter(item) {
     const index = equipment.inverter.findIndex(unit => unit.id === item.id);
     if (index >= 0) equipment.inverter[index] = item;
     else equipment.inverter.push(item);
-    renderInverterChoices();
-    if (target === 'demoInverter' || target === 'demoInverterAux') {
-      $(target).value = item.id;
-      if (target === 'demoInverter') {
-        $('demoInverterName').value = item.name;
-        $('demoInverterPower').value = item.powerKw;
-        $('demoInverterPhase').value = item.phase;
-      } else {
-        $('demoAuxSettings').open = true;
-      }
-      simulate();
-    }
   }
 
   window.DemoInverterCatalog = {
     main: getMainInverter,
     list: () => equipment.inverter.filter(item => item.id.startsWith('custom-')),
-    apply: (item, target) => installInverter(SolarInverters.validate(item), target)
+    apply(item) {
+      installInverter(item);
+      $('demoInverter').value = item.id;
+      $('demoInverterName').value = item.name;
+      $('demoInverterPower').value = item.powerKw;
+      $('demoInverterPhase').value = item.phase;
+      simulate();
+    }
   };
   equipment.inverter.push(...SolarInverters.list());
   window.MaiSonSolarPlans = { availability: planAvailability, capture: capturePlan, restore: restorePlan, captureProject };
-  renderInverterChoices();
   simulate();
 
   HQLive.watch(['config'], ({ config }) => {
