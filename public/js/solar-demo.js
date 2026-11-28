@@ -178,7 +178,7 @@
     };
     const inverterGroup = (id, countId) => {
       const unit = selected('inverter', id);
-      return { name: unit.name, phase: unit.phase || 0, kw: Number(unit.powerKw), count: equipmentValue(countId) };
+      return { name: unit.name, phase: unit.phase || 0, technical: unit.technical, kw: Number(unit.powerKw), count: equipmentValue(countId) };
     };
     const batteryGroup = (id, countId) => {
       const unit = selected('battery', id);
@@ -535,6 +535,8 @@
       version: 1,
       fields,
       mainPanels: positions(settings.panels),
+      customInverters: equipment.inverter.filter(item => item.id.startsWith('custom-') &&
+        [fields.demoInverter, fields.demoInverterAux].includes(item.id)),
       annexPanels: positions(settings.annex?.panels || []),
       summary: {
         panelCount: settings.panelCount, solarKw: model.dcKw, batteryKwh: model.capacity,
@@ -548,6 +550,7 @@
     if (plan?.version !== 1 || !plan.fields || !Array.isArray(plan.mainPanels) || !Array.isArray(plan.annexPanels)) {
       throw new Error('Phương án đã lưu không hợp lệ.');
     }
+    for (const item of plan.customInverters || []) installInverter(SolarInverters.validate(item));
     const changes = [];
     let equipmentChanged = false;
     for (const input of planInputs) {
@@ -589,16 +592,41 @@
       inverters: settings.topology.banks.map((unit, index) => ({
         inverter: unit.name, acKw: unit.kw, phase: phases[index], panel: selectedPanel.name, panelWp: selectedPanel.wattWp,
         strings: settings.topology.strings.filter(string => string.inverter === index).map(string => string.count),
-        batteryKwh: model.capacity, hour: Number(hourInput.value),
+        batteryKwh: model.capacity, technical: unit.technical, hour: Number(hourInput.value),
         pvHours: model.results.map(row => Math.min(unit.kw, Math.round(row.inverterProduction[index] * 1000) / 1000))
       }))
     });
   }
 
+  function renderInverterChoices() {
+    for (const [id, placeholder] of [['demoInverter', undefined], ['demoInverterAux', 'Không dùng nhóm 2']]) {
+      const control = $(id);
+      const previous = control.value;
+      control.replaceChildren();
+      populateSelect(id, equipment.inverter, 'powerKw', 'kW', placeholder);
+      if (Array.from(control.options).some(option => option.value === previous)) control.value = previous;
+    }
+  }
+
+  function installInverter(item, target) {
+    const index = equipment.inverter.findIndex(unit => unit.id === item.id);
+    if (index >= 0) equipment.inverter[index] = item;
+    else equipment.inverter.push(item);
+    renderInverterChoices();
+    if (target === 'demoInverter' || target === 'demoInverterAux') {
+      $(target).value = item.id;
+      simulate();
+    }
+  }
+
+  window.DemoInverterCatalog = {
+    list: () => equipment.inverter.filter(item => item.id.startsWith('custom-')),
+    apply: (item, target) => installInverter(SolarInverters.validate(item), target)
+  };
+  equipment.inverter.push(...SolarInverters.list());
   window.MaiSonSolarPlans = { availability: planAvailability, capture: capturePlan, restore: restorePlan, captureProject };
   populateSelect('demoPanel', equipment.panel, 'wattWp', 'Wp');
-  populateSelect('demoInverter', equipment.inverter, 'powerKw', 'kW');
-  populateSelect('demoInverterAux', equipment.inverter, 'powerKw', 'kW', 'Không dùng nhóm 2');
+  renderInverterChoices();
   populateSelect('demoBattery', equipment.battery, 'capacityKwh', 'kWh', 'Không dùng pin');
   $('demoBattery').value = equipment.battery[0].id;
   populateSelect('demoBatteryAux', equipment.battery, 'capacityKwh', 'kWh', 'Không dùng nhóm 2');

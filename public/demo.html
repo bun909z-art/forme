@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d1d1a" id="metaTheme">
 <link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-demo.css?v=2">
+<link rel="stylesheet" href="/css/solar-demo.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -67,6 +67,7 @@
           <legend>Thiết bị</legend>
           <label>Tấm pin mặt trời<select id="demoPanel"></select></label>
           <label>Số string muốn chia<input id="demoStringCount" type="number" min="1" max="120" step="1" value="2" required></label>
+          <button type="button" class="demo-button" id="demoEditInverter">Thêm / sửa mẫu biến tần</button>
           <label>Biến tần nhóm 1<select id="demoInverter"></select></label>
           <label>Số biến tần nhóm 1<input id="demoInverterCount" type="number" min="1" max="8" step="1" value="1" required></label>
           <label>Biến tần nhóm 2 (song song)<select id="demoInverterAux"></select></label>
@@ -261,6 +262,45 @@
     </div>
   </div>
 </main>
+<dialog class="demo-inverter-dialog" id="demoInverterDialog" aria-labelledby="demoInverterEditorTitle">
+  <form id="demoInverterEditor">
+    <div class="demo-inverter-heading">
+      <h2 id="demoInverterEditorTitle">Mẫu biến tần riêng</h2>
+      <button type="button" class="demo-button" id="demoInverterClose">Đóng</button>
+    </div>
+    <div class="demo-project-fields demo-inverter-top">
+      <label>Mẫu muốn sửa <select id="demoCustomInverterList"></select></label>
+      <label>Dùng cho <select id="demoInverterTarget"><option value="demoInverter">Nhóm 1</option><option value="demoInverterAux">Nhóm 2</option></select></label>
+    </div>
+    <section class="demo-datasheet" aria-label="Nhập datasheet biến tần">
+      <label>Tải datasheet PDF hoặc TXT
+        <input type="file" id="demoDatasheetFile" accept=".pdf,application/pdf,.txt,text/plain">
+      </label>
+      <label id="demoDatasheetVariants" hidden>Model trong datasheet <select id="demoDatasheetModel"></select></label>
+      <details>
+        <summary>Dán bảng thông số</summary>
+        <label class="demo-muted">Dán bảng đã sao chép từ datasheet
+          <textarea id="demoDatasheetText" rows="4" maxlength="75000"></textarea>
+        </label>
+        <button type="button" class="demo-button" id="demoParseDatasheetText">Đọc bảng</button>
+      </details>
+      <p class="demo-muted" id="demoDatasheetStatus" role="status"></p>
+    </section>
+    <div class="demo-inverter-specs">
+      <label>Tên hoặc mã model <input id="demoCustomInverterName" maxlength="140" required></label>
+      <label>Công suất AC định mức (kW) <input id="demoCustomInverterPower" type="number" min="0.1" max="200" step="any" required></label>
+      <label>Số pha <select id="demoCustomInverterPhase"><option value="0">Chưa xác định</option><option value="1">Một pha</option><option value="3">Ba pha</option></select></label>
+    </div>
+    <details class="demo-inverter-detail">
+      <summary>Thông số datasheet</summary>
+      <div class="demo-inverter-specs" id="demoCustomInverterSpecs"></div>
+    </details>
+    <p class="demo-muted">Kiểm tra thông số đọc được với datasheet. Có thể để trống trường chưa xác định.</p>
+    <button class="demo-button" type="submit">Lưu và sử dụng</button>
+    <p class="demo-muted" id="demoCustomInverterStatus" role="status"></p>
+  </form>
+</dialog>
+
 <main class="wrap demo-unavailable" id="solarDemoOff" aria-labelledby="demoOffTitle">
   <h1 id="demoOffTitle" tabindex="-1">Demo 3D đang tạm tắt</h1>
   <p>Bạn có thể dùng công cụ tư vấn để ước tính nhu cầu lưu trữ.</p>
@@ -282,12 +322,15 @@
 <script src="/js/site-theme.js?v=38"></script>
 <script src="/js/site-contact.js"></script>
 <script src="/js/live-updates.js?v=2"></script>
-<script src="/js/solar-model.js"></script>
+<script src="/js/solar-model.js?v=2"></script>
 <script src="/js/solar-roof.js"></script>
 <script src="/js/solar-roof-planner.js?v=2"></script>
 <script src="/js/solar-scene.js"></script>
-<script src="/js/solar-project.js"></script>
-<script src="/js/solar-demo.js?v=3"></script>
+<script src="/js/solar-inverters.js"></script>
+<script src="/js/solar-project.js?v=2"></script>
+<script src="/js/solar-demo.js?v=4"></script>
 <script src="/js/solar-demo-projects.js"></script>
+<script src="/js/inverter-datasheet.js"></script>
+<script src="/js/solar-demo-inverters.js"></script>
 </body>
 </html>

@@ -22,7 +22,9 @@ npm start
 | Thiết Kế Tủ Điện Solar | `http://127.0.0.1:3001/tu-dien-solar` |
 | Quản trị | `http://127.0.0.1:3001/admin` |
 
-Trong admin, **Tính Pin Lưu Trữ** chứa bố cục, thông số, biểu giá và hồ sơ báo giá. **Demo 3D** chứa công tắc bật hoặc tắt trang mô phỏng. Mô phỏng sử dụng các thiết bị mẫu tích hợp sẵn.
+Trong admin, **Tính Pin Lưu Trữ** chứa bố cục, thông số, biểu giá và hồ sơ báo giá. **Demo 3D** chứa công tắc bật hoặc tắt trang mô phỏng.
+
+Trong **Demo 3D**, bấm **Thêm / sửa mẫu biến tần** để nhập model riêng cho nhóm 1 hoặc nhóm 2. Có thể nhập tay, tải PDF hoặc TXT, hoặc dán bảng thông số. Khi tài liệu có nhiều model, chọn đúng model và đối chiếu các ô tự điền trước khi lưu. PDF được đọc trên trình duyệt. Với PDF scan, dùng bản đã OCR hoặc nhập tay. Mẫu riêng được lưu trên trình duyệt và đi kèm tệp JSON của dự án sử dụng mẫu.
 
 ## Thiết Kế Tủ Điện Solar
 

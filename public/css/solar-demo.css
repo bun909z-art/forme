@@ -232,3 +232,17 @@
 .demo-project-actions .demo-button { font: inherit; font-weight: 700; cursor: pointer; }
 .demo-project-actions .demo-button:disabled { opacity: .5; cursor: default; }
 #demoProjectStatus:empty { display: none; }
+
+.demo-inverter-dialog { width: min(720px, calc(100vw - 28px)); max-height: 90dvh; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--card); overflow: auto; }
+.demo-inverter-dialog::backdrop { background: #152a26a8; }
+.demo-inverter-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.demo-inverter-heading h2 { margin: 0; font-size: 1.25rem; }
+.demo-inverter-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.demo-inverter-dialog label { display: grid; gap: 4px; align-content: space-between; min-width: 0; font-size: .86rem; font-weight: 700; }
+.demo-inverter-dialog :is(input, select, textarea) { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; min-height: 38px; padding: 6px 8px; font: inherit; }
+.demo-datasheet { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+.demo-datasheet > * + * { margin-block: 7px 0; }
+.demo-inverter-detail { margin-top: 10px; }
+.demo-inverter-detail summary, .demo-datasheet summary { cursor: pointer; font-weight: 700; margin-bottom: 6px; }
+.demo-inverter-dialog .demo-button { cursor: pointer; }
+@media (max-width: 530px) { .demo-inverter-specs { grid-template-columns: 1fr; } }

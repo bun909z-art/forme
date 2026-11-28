@@ -42,7 +42,7 @@
 
   function planStrings(arrays, requested, inverterGroups) {
     const banks = inverterGroups.flatMap(group => Array.from({ length: group.count }, () => ({
-      name: group.name, kw: group.kw, panels: 0
+      name: group.name, kw: group.kw, technical: group.technical, panels: 0
     })));
     const groups = arrays.filter(array => array.count > 0).map(array => ({ ...array, strings: 1 }));
     const panels = groups.reduce((sum, array) => sum + array.count, 0);
@@ -90,7 +90,10 @@
   // Each row covers one hour. Inverter and storage power caps are therefore also one-hour energy caps.
   function simulate(config) {
     const dcKw = config.panelWp * config.panelCount / 1000;
-    const inverterCaps = config.topology?.banks.map(unit => unit.kw) || [config.inverterKw];
+    const banks = config.topology?.banks;
+    const inverterCaps = banks?.map(unit => unit.kw) || [config.inverterKw];
+    const efficiencies = inverterCaps.map((_, index) => (banks?.[index].technical?.efficiency ?? 97) / 100);
+    const pvCaps = inverterCaps.map((_, index) => banks?.[index].technical?.pvMaxKw ?? Infinity);
     const inverterKw = inverterCaps.reduce((sum, kw) => sum + kw, 0);
     const loads = hourlyLoads(config, inverterKw);
     const capacity = config.batteryGroups
@@ -115,11 +118,11 @@
         const cellTemp = conditions.temperature + 24 * irradiance;
         const thermalFactor = 1 - 0.0035 * Math.max(0, cellTemp - 25);
         weightedIrradiance += array.dcKw * irradiance;
-        available[array.inverter] += array.dcKw * irradiance * thermalFactor * 0.94 * 0.97;
+        available[array.inverter] += array.dcKw * irradiance * thermalFactor * 0.94;
       }
-      const inverterProduction = available.map((power, index) => Math.min(power, inverterCaps[index]));
+      const inverterProduction = available.map((power, index) => Math.min(Math.min(power, pvCaps[index]) * efficiencies[index], inverterCaps[index]));
       const pv = inverterProduction.reduce((sum, power) => sum + power, 0);
-      const clipping = available.reduce((sum, power, index) => sum + Math.max(0, power - inverterCaps[index]), 0);
+      const clipping = available.reduce((sum, power, index) => sum + Math.max(0, power * efficiencies[index] - inverterProduction[index]), 0);
       return { hour, sun, irradiance: dcKw ? weightedIrradiance / dcKw : 0, pv, clipping, inverterProduction };
     });
     let stored = capacity * Math.max(10, config.initialSoc) / 100;

@@ -1,8 +1,8 @@
 (function (root, factory) {
   'use strict';
-  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
-  else root.SolarProjects = factory();
-})(globalThis, function () {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./solar-inverters'));
+  else root.SolarProjects = factory(root.SolarInverters);
+})(globalThis, function (Inverters) {
   'use strict';
 
   const storageKey = 'mai-son-solar-projects-v1';
@@ -24,7 +24,8 @@
     return {
       project: title(value.project, 100), inverter: title(value.inverter, 140), panel: title(value.panel, 140),
       index: value.index, phase: value.phase, acKw: value.acKw, panelWp: value.panelWp, strings: [...value.strings],
-      batteryKwh: value.batteryKwh, hour: value.hour ?? 12, pvHours: [...value.pvHours]
+      batteryKwh: value.batteryKwh, hour: value.hour ?? 12, pvHours: [...value.pvHours],
+      ...(value.technical ? { technical: Inverters.spec(value.technical) } : {})
     };
   }
 
@@ -56,8 +57,17 @@
       });
     }
     const inverters = raw.inverters.map((bank, index) => profile({ ...bank, project: name, index }));
+    const savedCatalog = raw.design.customInverters;
+    if (savedCatalog !== undefined && (!Array.isArray(savedCatalog) || savedCatalog.length > 2)) {
+      throw new TypeError('Danh sách biến tần tự nhập không hợp lệ.');
+    }
+    const customInverters = savedCatalog?.map(Inverters.validate) || [];
+    if (new Set(customInverters.map(item => item.id)).size !== customInverters.length) {
+      throw new TypeError('Dự án chứa mã biến tần trùng nhau.');
+    }
     return { type: raw.type, version: 1, id: raw.id, name, savedAt: raw.savedAt,
-      design: { version: 1, fields, mainPanels: panels(raw.design.mainPanels), annexPanels: panels(raw.design.annexPanels) }, inverters };
+      design: { version: 1, fields, mainPanels: panels(raw.design.mainPanels), annexPanels: panels(raw.design.annexPanels),
+        ...(customInverters.length ? { customInverters } : {}) }, inverters };
   }
 
   function list() {

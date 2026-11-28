@@ -256,12 +256,20 @@
     for (const key of ['acMax', 'breakerMax', 'atsEpsKw', 'atsEpsAmps', 'atsEpsBreaker']) controls[key].value = 0;
     controls.battery.checked = record.inverters.length === 1 && selected.batteryKwh > 0;
     if (controls.battery.checked) for (const key of ['batMin', 'batMax', 'batAmps']) controls[key].value = '';
+    const technical = selected.technical || {};
+    for (const [key, value] of Object.entries(technical)) {
+      const field = controls.namedItem(key);
+      if (field) field.value = value;
+    }
+    if (controls.battery.checked && technical.chargeAmps && technical.dischargeAmps) {
+      controls.batAmps.value = Math.max(technical.chargeAmps, technical.dischargeAmps);
+    }
     syncOptionalFields();
     form.dispatchEvent(new Event('input'));
     $('cabinetProjectStatus').textContent = 'Đã nhập ' + record.name + ' · ' + selected.inverter + ' · ' +
       selected.strings.join('/') + ' tấm theo string.' +
       (record.inverters.length > 1 && selected.batteryKwh > 0 ? ' Dung lượng pin trong Demo thuộc toàn hệ, hãy chọn nhánh pin cho tủ này.' : '') +
-      ' Điền thông số datasheet còn trống trước khi tính.';
+      ' Kiểm tra thông số đã nhập và điền các ô còn trống trước khi tính.';
     controls.dcMax.closest('details').open = true;
     controls.voc.closest('details').open = true;
   };
