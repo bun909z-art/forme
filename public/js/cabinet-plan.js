@@ -17,6 +17,29 @@
     '+': '#dc4d2c', '-': '#514557', PE: '#338549', SIG: '#267a77'
   };
 
+  // Generic components for mechanical layout. The calculated circuit supplies its own ports and ratings.
+  const catalog = [
+    ['mcb1', 'MCB 1P', 'MCB 1 cực', 'GRID AC', 1, 'mcb'],
+    ['mcb2', 'MCB 2P', 'MCB 2 cực', 'GRID AC', 2, 'mcb'],
+    ['mcb3', 'MCB 3P', 'MCB 3 cực', 'GRID AC', 3, 'mcb'],
+    ['mcb4', 'MCB 4P', 'MCB 4 cực', 'GRID AC', 4, 'mcb'],
+    ['mccb2', 'MCCB 2P', 'CB khối 2 cực', 'GRID AC', 5, 'mccb', 90],
+    ['mccb3', 'MCCB 3P', 'CB khối 3 cực', 'GRID AC', 6, 'mccb', 90],
+    ['mccb4', 'MCCB 4P', 'CB khối 4 cực', 'GRID AC', 8, 'mccb', 90],
+    ['rcbo', 'RCBO', 'CB bảo vệ quá dòng và dòng rò', 'GRID AC', 2, 'rcbo'],
+    ['rccb', 'RCCB', 'CB chống dòng rò', 'GRID AC', 4, 'rcbo'],
+    ['dcb', 'CB DC', 'CB cho nhánh DC', 'PV DC', 4, 'battery'],
+    ['km', 'KM', 'Contactor', 'GRID AC', 4, 'contactor'],
+    ['ol', 'OL', 'Rơ-le nhiệt', 'GRID AC', 3, 'overload'],
+    ['kt', 'KT', 'Rơ-le thời gian', 'ATS AC', 2, 'timer'],
+    ['em', 'EM', 'Đồng hồ điện đa năng', 'GRID AC', 4, 'meter'],
+    ['db', 'DB', 'Khối phân phối điện', 'GRID AC', 4, 'distribution'],
+    ['psu', 'PSU', 'Nguồn điều khiển 24 V DC', 'ATS AC', 5, 'supply']
+  ].flatMap(([key, label, name, group, modules, art, height]) =>
+    Array.from({ length: /^mcb|^rcbo/.test(key) ? 3 : 2 }, (_, i) => ({
+      id: 'catalog-' + key + '-' + (i + 1), label, name, group, modules, art, height, optional: true, library: key
+    })));
+
   function create(result) {
     const { layout, input } = result;
     const devices = [];
@@ -28,7 +51,7 @@
       { id: 'spare-ac-terminal', label: 'XT-AC', name: 'Cầu đấu AC dự phòng', group: 'GRID AC', modules: 3 },
       { id: 'spare-pe-terminal', label: 'XT-PE', name: 'Cầu đấu PE bổ sung', group: 'PE', modules: 2 }
     ];
-    devices.push(...accessories.map(part => ({ ...part, optional: true })));
+    devices.push(...accessories.map(part => ({ ...part, optional: true })), ...catalog);
     const virtual = {
       evn: { x: 70, y: 19, label: 'EVN' },
       grid: { x: 200, y: 19, label: 'GRID INV' },
@@ -77,13 +100,46 @@
     return { layout, devices, links, virtual };
   }
 
+  function railBounds(model, index, plan = {}) {
+    const { x = railX, y = railY(index) } = plan.rails?.[index] || {};
+    return { x, y, w: model.layout.capacity * pitch, h: 19 };
+  }
+
   function bounds(model, part, plan = {}) {
-    const { rail, start } = plan.devices?.[part.id] || part;
-    return { x: railX + pitch * start, y: railY(rail), w: pitch * part.modules - 2, h: 46, rail, start };
+    const position = plan.devices?.[part.id] || part;
+    const w = pitch * part.modules - 2, h = part.height || 70;
+    if (Object.hasOwn(position, 'x')) return { x: position.x, y: position.y, w, h };
+    const { rail, start } = position;
+    const reference = railBounds(model, rail, plan);
+    return { x: reference.x + pitch * start, y: reference.y, w, h, rail, start };
+  }
+
+  function intersects(a, b) {
+    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  }
+
+  function railCollision(model, plan) {
+    const rails = model.layout.rails.map((_, index) => railBounds(model, index, plan));
+    return rails.some((rail, index) =>
+      rail.x < 10 || rail.x + rail.w > model.layout.width - 10 || rail.y < 34 ||
+      rail.y + rail.h + 13 > model.layout.height - 28 ||
+      rails.slice(index + 1).some(other => intersects(rail, other)));
   }
 
   function mounted(part, plan) {
     return part.optional ? Boolean(plan.devices?.[part.id]) : !plan.parked?.includes(part.id);
+  }
+
+  function accessories(model, plan = {}) {
+    const items = new Map();
+    for (const part of model.devices) {
+      if (!part.optional || !mounted(part, plan)) continue;
+      const key = part.library || part.id;
+      const item = items.get(key);
+      if (item) item.quantity++;
+      else items.set(key, { name: part.name, group: part.group, modules: part.modules, quantity: 1 });
+    }
+    return [...items.values()];
   }
 
   function connected(model, plan, link, core) {
@@ -95,12 +151,12 @@
   function occupied(model, plan, target) {
     const ranges = model.devices.filter(part => mounted(part, plan)).map(part => ({ part, ...bounds(model, part, plan) }));
     return ranges.some((a, index) => {
-      const group = model.layout.rails[a.rail]?.group;
-      if (!group || (group !== 'DU PHONG' && group !== a.part.group) || a.start < 0 ||
-          a.start + a.part.modules > model.layout.capacity) return true;
       if (target && target !== a.part.id) return false;
-      return ranges.some((b, otherIndex) => otherIndex !== index && b.rail === a.rail &&
-        (b.part.group !== a.part.group || (a.start < b.start + b.part.modules && b.start < a.start + a.part.modules)));
+      if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || a.x < 10 || a.y < 29 ||
+          a.x + a.w > model.layout.width - 10 || a.y + a.h > model.layout.height - 29) return true;
+      if (a.rail !== undefined && (!model.layout.rails[a.rail] || a.start < 0 ||
+          a.start + a.part.modules > model.layout.capacity)) return true;
+      return ranges.some((b, otherIndex) => otherIndex !== index && intersects(a, b));
     });
   }
 
@@ -108,14 +164,32 @@
     const result = { devices: {}, wires: {} };
     if (value === undefined || value === null) return result;
     const object = item => item && typeof item === 'object' && !Array.isArray(item);
+    const finitePoint = item => Number.isFinite(item.x) && Number.isFinite(item.y);
     if (!object(value) || !object(value.devices) || !object(value.wires)) throw new TypeError('Bố trí tủ không hợp lệ.');
     for (const [id, position] of Object.entries(value.devices)) {
       const part = model.devices.find(part => part.id === id);
-      if (!part || !object(position) || !Number.isInteger(position.rail) || !model.layout.rails[position.rail] ||
-          !Number.isInteger(position.start) || position.start < 0 || position.start + part.modules > model.layout.capacity) {
-        throw new TypeError('Vị trí thiết bị không hợp lệ.');
+      if (!part || !object(position)) throw new TypeError('Vị trí thiết bị không hợp lệ.');
+      if (finitePoint(position)) {
+        const { x, y } = position;
+        if (x < 10 || y < 29 || x + part.modules * pitch - 2 > model.layout.width - 10 ||
+            y + (part.height || 70) > model.layout.height - 29) throw new TypeError('Thiết bị nằm ngoài mặt tủ.');
+        result.devices[id] = { x, y };
+      } else if (Number.isInteger(position.rail) && model.layout.rails[position.rail] &&
+          Number.isInteger(position.start) && position.start >= 0 && position.start + part.modules <= model.layout.capacity) {
+        result.devices[id] = { rail: position.rail, start: position.start };
+      } else throw new TypeError('Vị trí thiết bị không hợp lệ.');
+    }
+    if (value.rails !== undefined) {
+      if (!object(value.rails)) throw new TypeError('Vị trí ray DIN không hợp lệ.');
+      const rails = {};
+      for (const [index, position] of Object.entries(value.rails)) {
+        if (!/^\d+$/.test(index) || String(Number(index)) !== index || !model.layout.rails[index] || !object(position) || !finitePoint(position)) {
+          throw new TypeError('Vị trí ray DIN không hợp lệ.');
+        }
+        rails[index] = { x: position.x, y: position.y };
       }
-      result.devices[id] = { rail: position.rail, start: position.start };
+      if (Object.keys(rails).length) result.rails = rails;
+      if (railCollision(model, result)) throw new TypeError('Ray chồng nhau hoặc vượt mép tủ.');
     }
     if (value.parked !== undefined) {
       if (!Array.isArray(value.parked) || value.parked.some(id => !model.devices.some(part => part.id === id && !part.optional))) {
@@ -136,7 +210,7 @@
       }
       if (Object.keys(open).length) result.open = open;
     }
-    if (occupied(model, result)) throw new TypeError('Thiết bị chồng nhau hoặc nằm ngoài vùng ray DIN phù hợp.');
+    if (occupied(model, result)) throw new TypeError('Thiết bị chồng nhau hoặc vượt mép tủ.');
     for (const [id, point] of Object.entries(value.wires)) {
       if (!model.links.some(link => link.id === id) || !object(point) || !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
           point.x < 10 || point.x > model.layout.width - 10 || point.y < 29 || point.y > model.layout.height - 29) {
@@ -176,5 +250,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, mounted, connected, bounds, wire, endpoints, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, connected, bounds, wire, endpoints, labels, colors, pitch, railX, railY };
 });

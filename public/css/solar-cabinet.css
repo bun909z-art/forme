@@ -141,3 +141,9 @@
   .cabinet-library-items button { grid-template-columns: 1fr; justify-items: center; text-align: center; flex-basis: 110px; }
   .cabinet-editor { scroll-margin-top: 152px; }
 }
+
+.cabinet-library .cabinet-snap { display: flex; align-items: center; gap: 6px; }
+.cabinet-library .cabinet-snap input { width: auto; }
+.cabinet-rail-controls input { width: 74px; min-height: 36px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
+.cabinet-rail-controls output { flex-basis: 100%; color: var(--ink-2); font-size: .82rem; }
+#cabinetModel.rails:not(.dragging) { cursor: move; }

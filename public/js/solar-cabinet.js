@@ -80,9 +80,9 @@
 
   function renderBom(result) {
     const model = CabinetPlan.create(result);
-    const extras = model.devices.filter(part => part.optional && CabinetPlan.mounted(part, result.plan || {}));
+    const extras = CabinetPlan.accessories(model, result.plan);
     const rows = result.bom.concat(extras.map(part => ({
-      name: part.name, spec: 'Linh kiện bố trí bổ sung · ' + part.modules + ' DIN', quantity: 1
+      name: part.name, spec: 'Linh kiện bổ sung · bề rộng tham chiếu ' + part.modules + ' DIN', quantity: part.quantity
     })));
     $('cabinetBom').replaceChildren(...rows.map(item => {
       const row = document.createElement('tr');
@@ -144,10 +144,12 @@
     function renderPlacement() {
       CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(result));
       renderBom(result);
-      const occupied = model.devices.filter(part => CabinetPlan.mounted(part, result.plan))
-        .reduce((total, part) => total + part.modules, 0);
+      const placed = model.devices.filter(part => CabinetPlan.mounted(part, result.plan));
+      const onRay = placed.filter(part => CabinetPlan.bounds(model, part, result.plan).rail !== undefined);
+      const occupied = onRay.reduce((total, part) => total + part.modules, 0);
+      const free = placed.length - onRay.length;
       $('cabinetDimensions').textContent = 'Vỏ tham khảo ' + layout.width + ' × ' + layout.height + ' × ' + layout.depth +
-        ' mm · ' + occupied + '/' + (layout.rails.length * layout.capacity) + ' vị trí DIN đã dùng.';
+        ' mm · ' + occupied + '/' + (layout.rails.length * layout.capacity) + ' vị trí DIN đã dùng' + (free ? ' · ' + free + ' thiết bị đặt tự do.' : '.');
     }
     renderPlacement();
     function saveDraft() {

@@ -7,7 +7,7 @@
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css?v=4">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=5">
 </head>
 <body>
 <header class="topbar">
@@ -57,6 +57,7 @@
         </div>
         <div class="cabinet-editor-bar" role="group" aria-label="Chế độ chỉnh sửa">
           <button type="button" class="cabinet-chip" id="cabinetDeviceMode" aria-pressed="true">Bố trí thiết bị</button>
+          <button type="button" class="cabinet-chip" id="cabinetRailMode" aria-pressed="false">Chỉnh ray DIN</button>
           <button type="button" class="cabinet-chip" id="cabinetWireMode" aria-pressed="false">Đi dây</button>
           <button type="button" class="cabinet-chip" id="cabinetSimMode" aria-pressed="false">Mô phỏng</button>
           <button type="button" class="cabinet-chip" id="cabinetUndo" disabled>Hoàn tác</button>
@@ -66,13 +67,26 @@
           <aside class="cabinet-library" id="cabinetDeviceControls" aria-label="Thư viện linh kiện">
             <label for="cabinetLibrarySearch">Linh kiện</label>
             <input type="search" id="cabinetLibrarySearch" placeholder="Tìm ATS, CB, SPD…">
+            <select id="cabinetLibraryScope" aria-label="Nguồn linh kiện">
+              <option value="all">Tất cả linh kiện</option>
+              <option value="project">Trong phương án</option>
+              <option value="catalog">Thư viện bổ sung</option>
+            </select>
             <div class="cabinet-library-items" id="cabinetLibraryItems"></div>
+            <label class="cabinet-snap"><input id="cabinetSnap" type="checkbox"> Bám ray khi thả</label>
             <label for="cabinetDevice">Thiết bị đang chọn</label>
             <select id="cabinetDevice"></select>
-            <button type="button" class="cabinet-chip" id="cabinetPlaceDevice">Đặt vào chỗ trống</button>
-            <button type="button" class="cabinet-chip" id="cabinetParkDevice">Đưa ra khỏi ray</button>
+            <button type="button" class="cabinet-chip" id="cabinetPlaceDevice">Tìm chỗ trên ray</button>
+            <button type="button" class="cabinet-chip" id="cabinetParkDevice">Đưa khỏi mặt tủ</button>
           </aside>
           <div class="cabinet-lab-scene">
+        <div class="cabinet-editor-select cabinet-rail-controls" id="cabinetRailControls" hidden>
+          <label for="cabinetRail">Thanh ray</label><select id="cabinetRail"></select>
+          <label for="cabinetRailX">X (mm)</label><input type="number" id="cabinetRailX" step="1">
+          <label for="cabinetRailY">Y (mm)</label><input type="number" id="cabinetRailY" step="1">
+          <button type="button" class="cabinet-chip" id="cabinetApplyRail">Áp dụng</button>
+          <output id="cabinetRailSpacing"></output>
+        </div>
         <div class="cabinet-editor-select" id="cabinetWireControls" hidden>
           <label for="cabinetWire">Tuyến dây</label>
           <select id="cabinetWire"></select>
@@ -127,7 +141,7 @@
           <button type="button" class="cabinet-chip" data-position="II" aria-pressed="false">II · EPS</button>
         </div>
         <p class="cabinet-muted" id="cabinetEditorStatus" role="status"></p>
-        <p class="cabinet-muted">Kéo nền để dịch mặt đứng. Ảnh minh họa thiết bị và các cổng đánh số thể hiện kết nối logic. Số đo mô phỏng lấy từ thông số khai báo. Khi triển khai, đối chiếu chân đấu, trung tính và khoảng cách lắp theo thiết bị.</p>
+        <p class="cabinet-muted">Kéo nền để dịch mặt đứng. Kéo thiết bị đến vị trí trống hoặc bật Bám ray khi thả. Các cổng đánh số thuộc mạch mô phỏng của phương án. Số đo mô phỏng lấy từ thông số khai báo. Khi triển khai, đối chiếu chân đấu, trung tính và khoảng cách lắp theo thiết bị.</p>
       </section>
       <section class="card cabinet-section">
         <div class="cabinet-row">
@@ -183,10 +197,10 @@
 </main>
 <script src="/js/site-theme.js?v=38"></script>
 <script src="/js/live-updates.js?v=2"></script>
-<script src="/js/cabinet-plan.js?v=2"></script>
+<script src="/js/cabinet-plan.js?v=3"></script>
 <script src="/js/cabinet-sim.js"></script>
-<script src="/js/cabinet-drawing.js?v=3"></script>
-<script src="/js/cabinet-3d.js?v=3"></script>
-<script src="/js/solar-cabinet.js?v=4"></script>
+<script src="/js/cabinet-drawing.js?v=4"></script>
+<script src="/js/cabinet-3d.js?v=4"></script>
+<script src="/js/solar-cabinet.js?v=5"></script>
 </body>
 </html>

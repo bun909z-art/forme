@@ -120,13 +120,14 @@
     const placement = result.plan || { devices: {}, wires: {} };
     const drawing = sheet(layout.width + 50, layout.height + 70);
     const { rect, line, text } = drawing;
-    const left = 25, top = 40, railLeft = left + CabinetPlan.railX, pitch = CabinetPlan.pitch;
+    const left = 25, top = 40, pitch = CabinetPlan.pitch;
     rect(left, top, layout.width, layout.height);
     text(left, 24, drawWires ? 'MAT TU - TUYEN DAY THAM KHAO' : 'MAT TU - BO TRI THAM KHAO', 16);
     rect(left + 8, top + 10, layout.width - 16, layout.height - 20);
     layout.rails.forEach((rail, index) => {
       const layer = { 'PV DC': 'PV', 'GRID AC': 'AC', 'ATS AC': 'AC', 'BAT DC': 'BAT', PE: 'PE' }[rail.group] || 'FRAME';
-      const y = top + CabinetPlan.railY(index);
+      const railBox = CabinetPlan.railBounds(model, index, placement);
+      const y = top + railBox.y, railLeft = left + railBox.x;
       text(railLeft, y - 8, rail.group, 12, layer);
       rect(railLeft, y + 12, layout.capacity * pitch, 25, layer);
       for (let i = 1; i < layout.capacity; i++) line(railLeft + i * pitch, y + 29, railLeft + i * pitch, y + 37, layer);
@@ -250,10 +251,8 @@
   function saveCsv(result) {
     const rows = [['Nhóm', 'Linh kiện', 'Yêu cầu sơ bộ', 'Số lượng', 'Đơn giá VND', 'Tạm tính VND']];
     for (const item of result.bom) rows.push([item.group, item.name, item.spec, item.quantity, item.price || '', item.price ? item.total : '']);
-    for (const part of CabinetPlan.create(result).devices) {
-      if (part.optional && CabinetPlan.mounted(part, result.plan || {})) {
-        rows.push([part.group, part.name, 'Linh kiện bố trí bổ sung · ' + part.modules + ' DIN', 1, '', '']);
-      }
+    for (const part of CabinetPlan.accessories(CabinetPlan.create(result), result.plan)) {
+      rows.push([part.group, part.name, 'Linh kiện bổ sung · bề rộng tham chiếu ' + part.modules + ' DIN', part.quantity, '', '']);
     }
     const escape = value => {
       const text = String(value);

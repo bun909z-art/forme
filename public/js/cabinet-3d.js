@@ -7,7 +7,9 @@
     normalBreaker: 'cabinetSimNormalBreaker', backupBreaker: 'cabinetSimBackupBreaker', loadBreaker: 'cabinetSimLoadBreaker'
   };
   const atlas = new Image();
+  const accessoryAtlas = new Image();
   atlas.src = '/assets/cabinet-hardware.png';
+  accessoryAtlas.src = '/assets/cabinet-hardware-extra.png';
   // Crop rectangles in the 1254 × 1254 source atlas.
   const cells = {
     breaker: [94, 16, 213, 391], ats: [430, 28, 392, 372], spd: [918, 28, 268, 375],
@@ -15,7 +17,14 @@
     lights: [42, 855, 320, 372], earth: [432, 931, 389, 246], terminal: [866, 858, 362, 367]
   };
 
+  const accessoryCells = {
+    mcb: [138, 6, 168, 406], mccb: [486, 10, 281, 395], rcbo: [941, 8, 193, 400],
+    contactor: [82, 428, 279, 383], overload: [482, 432, 294, 376], timer: [968, 428, 130, 389],
+    meter: [75, 839, 285, 403], distribution: [434, 883, 384, 317], supply: [900, 841, 281, 405]
+  };
+
   function artwork(part) {
+    if (part.art) return part.art;
     if (part.label === 'ATS') return 'ats';
     if (part.label.startsWith('SPD')) return 'spd';
     if (part.label === 'HL-ATS') return 'lights';
@@ -28,12 +37,14 @@
   }
 
   function hardware(ctx, part, x, y, width, height, naturalRatio = width / height) {
-    if (!atlas.complete || !atlas.naturalWidth) return false;
-    const [sx, sy, sw, sh] = cells[artwork(part)];
+    const name = artwork(part);
+    const image = Object.hasOwn(cells, name) ? atlas : accessoryAtlas;
+    if (!image.complete || !image.naturalWidth) return false;
+    const [sx, sy, sw, sh] = (image === atlas ? cells : accessoryCells)[name];
     const ratio = (sw / sh) / naturalRatio;
     const w = width * Math.min(1, ratio);
     const h = height * Math.min(1, 1 / ratio);
-    ctx.drawImage(atlas, sx, sy, sw, sh, x + (width - w) / 2, y + (height - h) / 2, w, h);
+    ctx.drawImage(image, sx, sy, sw, sh, x + (width - w) / 2, y + (height - h) / 2, w, h);
     return true;
   }
 
@@ -49,10 +60,10 @@
     mounts.get(canvas)?.();
     let transferTimer;
     const loaded = () => { library(); draw(); };
-    atlas.addEventListener('load', loaded, { once: true });
+    for (const image of [atlas, accessoryAtlas]) image.addEventListener('load', loaded, { once: true });
     mounts.set(canvas, () => {
       clearTimeout(transferTimer);
-      atlas.removeEventListener('load', loaded);
+      for (const image of [atlas, accessoryAtlas]) image.removeEventListener('load', loaded);
     });
     const model = CabinetPlan.create(result);
     const ctx = canvas.getContext('2d');
@@ -78,6 +89,8 @@
     let highlight = true;
     let drag;
     let faces = [];
+    let railHandles = [];
+    let selectedRail = 0;
     let handle;
     let selectedDevice = model.devices.find(item => item.id === 'atsSwitch-0') || model.devices[0];
     let selectedWire = model.links.find(link => link.id === 'ats-grid') || model.links[0];
@@ -93,6 +106,14 @@
     document.querySelectorAll('[data-sim-ats]').forEach(label => { label.hidden = !result.ats; });
     for (const id of Object.values(simulationInputs)) byId(id).checked = true;
     byId('cabinetLibrarySearch').value = '';
+    byId('cabinetLibraryScope').value = 'all';
+    byId('cabinetSnap').checked = false;
+    byId('cabinetRail').replaceChildren(...model.layout.rails.map((rail, at) =>
+      new Option('Ray ' + (at + 1) + ' · ' + CabinetPlan.labels[rail.group], at)));
+    byId('cabinetRailX').min = 10;
+    byId('cabinetRailX').max = width - model.layout.capacity * CabinetPlan.pitch - 10;
+    byId('cabinetRailY').min = 34;
+    byId('cabinetRailY').max = height - 60;
     byId('cabinetWireMode').setAttribute('aria-pressed', 'false');
     byId('cabinetDeviceMode').setAttribute('aria-pressed', 'true');
 
@@ -210,7 +231,16 @@
 
     function library() {
       const search = searchText(byId('cabinetLibrarySearch').value.trim());
-      const list = model.devices.filter(part => searchText(part.label + ' ' + partName(part)).includes(search));
+      const scope = byId('cabinetLibraryScope').value;
+      const firstAvailable = new Set();
+      const list = model.devices.filter(part => {
+        if ((scope === 'catalog' && !part.optional) || (scope === 'project' && part.optional) ||
+            !searchText(part.label + ' ' + partName(part)).includes(search)) return false;
+        if (!part.library || CabinetPlan.mounted(part, plan)) return true;
+        if (firstAvailable.has(part.library)) return false;
+        firstAvailable.add(part.library);
+        return true;
+      });
       byId('cabinetLibraryItems').replaceChildren(...list.map(part => {
         const item = document.createElement('button');
         const image = document.createElement('canvas');
@@ -222,7 +252,7 @@
         item.dataset.part = part.id;
         item.setAttribute('aria-pressed', String(selectedDevice === part));
         code.textContent = partCode(part) + ' · ' + part.modules + ' DIN';
-        title.textContent = partName(part) + (CabinetPlan.mounted(part, plan) ? '' : ' · ngoài ray');
+        title.textContent = partName(part) + (CabinetPlan.mounted(part, plan) ? '' : ' · chưa đặt');
         image.width = 72;
         image.height = 72;
         image.setAttribute('aria-hidden', 'true');
@@ -231,7 +261,8 @@
         item.append(image, text);
         return item;
       }));
-      deviceSelect.replaceChildren(...model.devices.map(part => new Option(partCode(part) + ' · ' + partName(part), part.id)));
+      const devices = selectedDevice && !list.includes(selectedDevice) ? [selectedDevice, ...list] : list;
+      deviceSelect.replaceChildren(...devices.map(part => new Option(partCode(part) + ' · ' + partName(part), part.id)));
       deviceSelect.value = selectedDevice?.id ?? '';
       byId('cabinetParkDevice').disabled = !selectedDevice || !CabinetPlan.mounted(selectedDevice, plan);
       byId('cabinetPlaceDevice').disabled = !selectedDevice || CabinetPlan.mounted(selectedDevice, plan);
@@ -294,16 +325,22 @@
         }
       }
       for (const x of [11, width - 31]) polygon(plane(x, 34, 20, height - 69, 4), '#79989b', '#536f75');
+      railHandles = [];
       for (let index = 0; index < model.layout.rails.length; index++) {
         const rail = model.layout.rails[index];
-        const y = CabinetPlan.railY(index);
-        box(CabinetPlan.railX, y + 13, model.layout.capacity * CabinetPlan.pitch, 19, 2, 10, '#cbd4d7', '#eff5f2', '#85959e');
-        label(CabinetPlan.labels[rail.group], CabinetPlan.railX, y - 22, 2, '#2b514b', 11);
+        const { x, y, w, h } = CabinetPlan.railBounds(model, index, plan);
+        const selected = mode === 'rails' && index === selectedRail;
+        box(x, y + 13, w, h, 2, 10, selected ? '#72b799' : '#cbd4d7', '#eff5f2', '#85959e');
+        label(CabinetPlan.labels[rail.group], x, y - 22, 2, '#2b514b', 11);
+        if (mode === 'rails') {
+          const grip = project(x + w + 9, y + 23, 10);
+          railHandles.push(grip);
+        }
       }
 
       for (const link of model.links) {
         const selected = mode === 'wires' && link === selectedWire;
-        if (mode === 'devices') continue;
+        if (mode === 'devices' || mode === 'rails') continue;
         if (mode === 'wires' && highlight && !selected && link.cores[0] !== 'PE') continue;
         const route = CabinetPlan.wire(model, plan, link);
         const active = simulation?.live.has(link.id);
@@ -325,14 +362,14 @@
         const { x, y, w, h } = CabinetPlan.bounds(model, part, plan);
         const isAts = part.id === 'atsSwitch-0';
         const z = isAts ? 67 : 42;
-        const face = plane(x - 3, y - 19, w + 6, h + 37, z);
+        const face = plane(x, y, w, h, z);
         const selected = part === selectedDevice && mode === 'devices';
-        if (!isFlat) box(x, y - 7, w, h + 14, 10, z, '#c9d4d2', '#d4e0e0', '#8c9faa', '#778e8c');
+        if (!isFlat) box(x, y, w, h, 10, z, '#c9d4d2', '#d4e0e0', '#8c9faa', '#778e8c');
         if (selected) polygon(face, '#e8f5ee', '#207858');
         const [origin, right, , bottom] = face;
         ctx.save();
         ctx.transform(right.x - origin.x, right.y - origin.y, bottom.x - origin.x, bottom.y - origin.y, origin.x, origin.y);
-        if (!hardware(ctx, part, .03, .01, .94, .98, (w + 6) / (h + 37))) {
+        if (!hardware(ctx, part, .03, .01, .94, .98, w / h)) {
           ctx.fillStyle = deviceColors[part.group];
           ctx.fillRect(.12, .12, .76, .76);
         }
@@ -364,6 +401,19 @@
         ctx.textAlign = 'start';
 
       }
+
+      railHandles.forEach((grip, index) => {
+        ctx.beginPath();
+        ctx.arc(grip.x, grip.y, portRadius() * .85, 0, 2 * Math.PI);
+        ctx.fillStyle = index === selectedRail ? '#1e7054' : '#526e67';
+        ctx.fill();
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.font = '750 14px system-ui';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(String(index + 1), grip.x, grip.y);
+        ctx.textAlign = 'start';
+      });
 
       for (const point of Object.values(model.virtual)) {
         if (!model.links.some(link => model.virtual[link.from] === point || model.virtual[link.to] === point)) continue;
@@ -401,6 +451,8 @@
       byId('cabinetViewControls').querySelector('[data-view=flat]').setAttribute('aria-pressed', String(isFlat));
       byId('cabinetViewControls').querySelector('[data-view=home]').setAttribute('aria-pressed', String(!isFlat));
       canvas.classList.toggle('wiring', mode === 'wires');
+      canvas.classList.toggle('rails', mode === 'rails');
+      byId('cabinetRailControls').hidden = mode !== 'rails';
       byId('cabinetDeviceControls').hidden = mode !== 'devices';
       byId('cabinetWireControls').hidden = mode !== 'wires';
       byId('cabinetShowAll').checked = !highlight;
@@ -417,6 +469,7 @@
       byId('cabinetRedo').disabled = cursor === history.length - 1;
       onChange(CabinetPlan.sanitize(model, plan));
       library();
+      syncRail();
       simulate();
     }
 
@@ -441,20 +494,69 @@
       publish();
     }
 
-    function movePart(rail, start) {
+    function movePart(position, quiet = false) {
       if (!selectedDevice) return false;
       const previous = plan.devices[selectedDevice.id];
       const parked = plan.parked;
       if (parked?.includes(selectedDevice.id)) plan.parked = parked.filter(id => id !== selectedDevice.id);
-      plan.devices[selectedDevice.id] = { rail, start };
+      plan.devices[selectedDevice.id] = position;
       if (CabinetPlan.occupied(model, plan, selectedDevice.id)) {
         if (previous) plan.devices[selectedDevice.id] = previous;
         else delete plan.devices[selectedDevice.id];
         if (parked) plan.parked = parked;
-        status.textContent = 'Ray này khác nhóm điện hoặc vị trí đã có thiết bị.';
+        if (!quiet) status.textContent = 'Vị trí bị chồng linh kiện hoặc vượt mép tủ.';
         return false;
       }
-      status.textContent = selectedDevice.label + ' · ray ' + (rail + 1) + ' · vị trí ' + (start + 1);
+      status.textContent = partCode(selectedDevice) + (position.rail === undefined
+        ? ' · X ' + position.x + ' mm, Y ' + position.y + ' mm'
+        : ' · ray ' + (position.rail + 1) + ' · vị trí ' + (position.start + 1));
+      return true;
+    }
+
+    function moveTo(x, y) {
+      const { w, h } = CabinetPlan.bounds(model, selectedDevice, plan);
+      if (!byId('cabinetSnap').checked) {
+        return movePart({
+          x: Math.round(cap(x, 10, width - w - 11)),
+          y: Math.round(cap(y, 29, height - h - 29))
+        });
+      }
+      const candidates = model.layout.rails.map((_, rail) => ({ rail, ...CabinetPlan.railBounds(model, rail, plan) }));
+      const closest = candidates.reduce((best, rail) => Math.abs(rail.y - y) < Math.abs(best.y - y) ? rail : best);
+      const start = cap(Math.round((x - closest.x) / CabinetPlan.pitch), 0, model.layout.capacity - selectedDevice.modules);
+      return movePart({ rail: closest.rail, start });
+    }
+
+    function syncRail() {
+      const box = CabinetPlan.railBounds(model, selectedRail, plan);
+      byId('cabinetRail').value = selectedRail;
+      byId('cabinetRailX').value = box.x;
+      byId('cabinetRailY').value = box.y;
+      const offsets = model.layout.rails.map((_, index) => CabinetPlan.railBounds(model, index, plan).y - box.y);
+      const above = Math.max(-Infinity, ...offsets.filter(value => value < 0));
+      const below = Math.min(Infinity, ...offsets.filter(value => value > 0));
+      byId('cabinetRailSpacing').textContent = [
+        Number.isFinite(above) ? 'Cách ray trên ' + (-above) + ' mm' : '',
+        Number.isFinite(below) ? 'Cách ray dưới ' + below + ' mm' : ''
+      ].filter(Boolean).join(' · ');
+    }
+
+    function moveRail(x, y) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+      const previous = plan.rails?.[selectedRail];
+      (plan.rails ||= {})[selectedRail] = {
+        x: Math.round(cap(x, 10, width - model.layout.capacity * CabinetPlan.pitch - 10)),
+        y: Math.round(cap(y, 34, height - 60))
+      };
+      if (CabinetPlan.railCollision(model, plan) || CabinetPlan.occupied(model, plan)) {
+        if (previous) plan.rails[selectedRail] = previous;
+        else delete plan.rails[selectedRail];
+        status.textContent = 'Ray hoặc thiết bị bám ray bị chồng lên bố trí hiện tại.';
+        return false;
+      }
+      syncRail();
+      const point = plan.rails[selectedRail];
+      status.textContent = 'Ray ' + (selectedRail + 1) + ' · X ' + point.x + ' mm, Y ' + point.y + ' mm';
       return true;
     }
 
@@ -474,9 +576,8 @@
 
     function place(point) {
       const board = unproject(point, 18);
-      const rail = Math.round((board.y - CabinetPlan.railY(0) - 23) / 115);
-      const start = Math.round((board.x - CabinetPlan.railX - selectedDevice.modules * CabinetPlan.pitch / 2) / CabinetPlan.pitch);
-      if (!movePart(rail, start)) return;
+      const { w, h } = CabinetPlan.bounds(model, selectedDevice, plan);
+      if (!moveTo(board.x - w / 2, board.y - h / 2)) return;
       armed = null;
       commit();
     }
@@ -515,6 +616,19 @@
         status.textContent = 'Kéo sang cổng còn lại hoặc chạm cổng đó để nối.';
         draw();
         return;
+      }
+      if (mode === 'rails') {
+        const rail = railHandles.findIndex(grip => Math.hypot(grip.x - p.x, grip.y - p.y) < portRadius() + 7);
+        if (rail >= 0) {
+          selectedRail = rail;
+          const box = CabinetPlan.railBounds(model, rail, plan);
+          drag = { type: 'rail', id: event.pointerId, box, start: unproject(p, 10) };
+          canvas.setPointerCapture(drag.id);
+          canvas.classList.add('dragging');
+          syncRail();
+          draw();
+          return;
+        }
       }
       const found = faces.findLast(item => hit(item.face, p));
       if (found && mode === 'wires') {
@@ -558,6 +672,12 @@
       if (!drag || event.pointerId !== drag.id) return;
       const p = pointer(event);
       if (drag.type === 'terminal') { wirePointer = p; draw(); return; }
+      if (drag.type === 'rail') {
+        const point = unproject(p, 10);
+        moveRail(drag.box.x + point.x - drag.start.x, drag.box.y + point.y - drag.start.y);
+        draw();
+        return;
+      }
       if (drag.type === 'view' && isFlat) {
         panX = cap(drag.panX + p.x - drag.p.x, -canvas.width / 2, canvas.width / 2);
         panY = cap(drag.panY + p.y - drag.p.y, -canvas.height / 2, canvas.height / 2);
@@ -568,9 +688,11 @@
         const point = unproject(p, drag.z);
         if (drag.type === 'wire') moveWire(point);
         else {
-          const rail = Math.round((drag.box.y + point.y - drag.start.y - CabinetPlan.railY(0)) / 115);
-          const start = Math.round((drag.box.x + point.x - drag.start.x - CabinetPlan.railX) / CabinetPlan.pitch);
-          if (rail !== drag.box.rail || start !== drag.box.start || plan.devices[selectedDevice.id]) movePart(rail, start);
+          const dx = point.x - drag.start.x, dy = point.y - drag.start.y;
+          if (Math.hypot(dx, dy) >= 2 || drag.moved) {
+            drag.moved = true;
+            moveTo(drag.box.x + dx, drag.box.y + dy);
+          }
         }
       }
       draw();
@@ -578,7 +700,7 @@
     const finishDrag = event => {
       if (!drag || event.pointerId !== drag.id) return;
       const completed = drag;
-      const changed = drag.type === 'device' || drag.type === 'wire';
+      const changed = drag.type === 'device' || drag.type === 'wire' || drag.type === 'rail';
       drag = undefined;
       wirePointer = null;
       if (completed.type === 'terminal' && event.type === 'pointerup') {
@@ -597,7 +719,7 @@
       selectedDevice = model.devices.find(part => part.id === id);
       if (!selectedDevice) return;
       armed = activate ? id : null;
-      status.textContent = activate ? 'Chọn chỗ trên ray để đặt ' + partName(selectedDevice) + '.' : partName(selectedDevice);
+      status.textContent = activate ? 'Chọn vị trí để đặt ' + partName(selectedDevice) + '.' : partName(selectedDevice);
       library();
       draw();
     }
@@ -623,23 +745,29 @@
       place(pointer(event));
     };
     byId('cabinetLibrarySearch').oninput = library;
+    byId('cabinetLibraryScope').onchange = library;
+    byId('cabinetRail').onchange = event => { selectedRail = Number(event.target.value); syncRail(); draw(); };
+    byId('cabinetApplyRail').onclick = () => {
+      if (moveRail(byId('cabinetRailX').valueAsNumber, byId('cabinetRailY').valueAsNumber)) commit();
+    };
     byId('cabinetParkDevice').onclick = () => {
       if (!selectedDevice) return;
       if (!selectedDevice.optional) (plan.parked ||= []).push(selectedDevice.id);
       delete plan.devices[selectedDevice.id];
       armed = null;
-      status.textContent = 'Đã đưa ' + selectedDevice.label + ' ra khỏi ray.';
+      status.textContent = 'Đã đưa ' + partCode(selectedDevice) + ' khỏi mặt tủ.';
       commit();
     };
     byId('cabinetPlaceDevice').onclick = () => {
       if (!selectedDevice || CabinetPlan.mounted(selectedDevice, plan)) return;
-      for (const [rail, row] of model.layout.rails.entries()) {
-        if (row.group !== selectedDevice.group && row.group !== 'DU PHONG') continue;
+      const ordered = model.layout.rails.map((row, rail) => ({ row, rail })).sort((a, b) =>
+        Number(b.row.group === selectedDevice.group) - Number(a.row.group === selectedDevice.group));
+      for (const { rail } of ordered) {
         for (let start = 0; start + selectedDevice.modules <= model.layout.capacity; start++) {
-          if (movePart(rail, start)) { armed = null; commit(); return; }
+          if (movePart({ rail, start }, true)) { armed = null; commit(); return; }
         }
       }
-      status.textContent = 'Không còn chỗ trống trên ray đúng nhóm.';
+      status.textContent = 'Không còn đoạn ray trống đủ rộng.';
     };
     byId('cabinetUndo').onclick = () => historyStep(-1);
     byId('cabinetRedo').onclick = () => historyStep(1);
@@ -667,17 +795,20 @@
       armed = null;
       wireStart = null;
       wirePointer = null;
+      byId('cabinetRailMode').setAttribute('aria-pressed', String(next === 'rails'));
       byId('cabinetSimMode').setAttribute('aria-pressed', String(next === 'sim'));
       byId('cabinetDeviceMode').setAttribute('aria-pressed', String(next === 'devices'));
       byId('cabinetWireMode').setAttribute('aria-pressed', String(next === 'wires'));
       status.textContent = {
         wires: 'Chạm ảnh thiết bị để tìm tuyến; kéo giữa hai cổng để nối hoặc kéo điểm vàng để đổi hướng dây.',
-        devices: 'Kéo linh kiện từ thư viện hoặc chọn linh kiện rồi chạm vào ray.',
+        devices: 'Kéo linh kiện từ thư viện hoặc chọn linh kiện rồi chạm vào vị trí trống.',
+        rails: 'Kéo nút tròn ở đầu ray hoặc nhập X/Y. Thiết bị bám ray sẽ đi theo.',
         sim: 'Bật tắt nguồn, CB hoặc đổi vị trí ATS để quan sát tải và vùng có điện.'
       }[next];
       simulate();
     }
     byId('cabinetDeviceMode').onclick = () => setMode('devices');
+    byId('cabinetRailMode').onclick = () => { syncRail(); setMode('rails'); };
     byId('cabinetWireMode').onclick = () => setMode('wires');
     byId('cabinetSimMode').onclick = () => setMode('sim');
     byId('cabinetShowAll').onchange = event => { highlight = !event.target.checked; draw(); };
@@ -689,7 +820,11 @@
       if (mode === 'devices') {
         if (!selectedDevice || !CabinetPlan.mounted(selectedDevice, plan)) return;
         const pos = CabinetPlan.bounds(model, selectedDevice, plan);
-        if (!movePart(pos.rail + dy, pos.start + dx)) return;
+        if (!moveTo(pos.x + dx * (byId('cabinetSnap').checked ? CabinetPlan.pitch : 5),
+            pos.y + dy * (byId('cabinetSnap').checked ? 115 : 5))) return;
+      } else if (mode === 'rails') {
+        const pos = CabinetPlan.railBounds(model, selectedRail, plan);
+        if (!moveRail(pos.x + dx * 5, pos.y + dy * 5)) return;
       } else {
         if (!selectedWire) return;
         const { bend } = CabinetPlan.wire(model, plan, selectedWire);

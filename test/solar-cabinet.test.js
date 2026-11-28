@@ -88,7 +88,7 @@ test('older requests and designs without ATS keep the grid-and-PV layout', () =>
   assert(!result.layout.rails.some(rail => rail.group === 'ATS AC'));
 });
 
-test('3D plans enforce rail segregation, DIN occupancy and wire bounds', () => {
+test('3D plans enforce DIN occupancy and wire bounds', () => {
   const CabinetPlan = require('../public/js/cabinet-plan');
   const result = run({ phase: 3, voltage: 400 });
   const model = CabinetPlan.create(result);
@@ -153,4 +153,36 @@ test('simulated source transfers, open circuits and breaker changes drive load a
   const overload = sim.evaluate(model, plan, { ...result, input: { ...result.input, atsEpsKw: 2 } }, { ...state, position: 'II' });
   assert.equal(overload.loadOnline, false);
   assert(overload.alerts.some(alert => alert.type === 'limit'));
+});
+
+test('free coordinates and movable rails round-trip without moving detached equipment', () => {
+  const planApi = require('../public/js/cabinet-plan');
+  const result = run();
+  const model = planApi.create(result);
+  const ac = model.devices.find(part => part.id === 'acBreaker-0');
+  const mccb = model.devices.find(part => part.id === 'catalog-mccb3-1');
+  const y = planApi.railY(ac.rail) + 20;
+  const plan = planApi.sanitize(model, {
+    devices: { [mccb.id]: { x: 346, y: 454 } },
+    wires: {},
+    rails: { [ac.rail]: { x: 50, y } }
+  });
+  assert.deepEqual(planApi.sanitize(model, plan), plan);
+  assert.equal(planApi.bounds(model, ac, plan).y, y);
+  assert.equal(planApi.bounds(model, ac, plan).x, 50);
+  assert.equal(planApi.bounds(model, mccb, plan).y, 454);
+  assert.equal(planApi.bounds(model, mccb, plan).rail, undefined);
+  assert(planApi.accessories(model, plan).some(part => part.name === 'CB khối 3 cực'));
+  assert.throws(() => planApi.sanitize(model, { ...plan, devices: { [mccb.id]: { x: 548, y: 454 } } }), /ngoài mặt tủ/);
+  assert.throws(() => planApi.sanitize(model, { ...plan, rails: { [ac.rail]: { x: 33, y: planApi.railY(0) } } }), /chồng nhau/);
+  assert.throws(() => planApi.sanitize(model, { ...plan, devices: { [mccb.id]: { x: 51, y: y + 2 } } }), /chồng nhau/);
+});
+
+test('a catalog variant can be placed twice and is counted once with quantity two', () => {
+  const planApi = require('../public/js/cabinet-plan');
+  const model = planApi.create(run());
+  const plan = planApi.sanitize(model, {
+    devices: { 'catalog-mcb2-1': { x: 365, y: 460 }, 'catalog-mcb2-2': { x: 415, y: 493 } }, wires: {}
+  });
+  assert.deepEqual(planApi.accessories(model, plan), [{ name: 'MCB 2 cực', group: 'GRID AC', modules: 2, quantity: 2 }]);
 });
