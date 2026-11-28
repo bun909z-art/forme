@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#17382e" id="metaTheme">
+<meta name="theme-color" content="#101e32" id="metaTheme">
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css?v=10">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=11">
 </head>
-<body>
+<body class="cabinet-app">
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/" aria-label="Tính Pin Lưu Trữ"><img id="brandLogo" src="/assets/logo-default.jpg?v=mss" alt="Mai Sơn Solar"></a>
@@ -24,72 +24,41 @@
 <main class="cabinet-main wrap">
   <header class="cabinet-hero">
     <h1>Thiết Kế Tủ Điện Solar</h1>
-    <p>Nhập thông số dàn PV, biến tần và tuyến cáp để kiểm tra cấu hình, dự trù vật tư và bố trí tủ cho hệ một biến tần.</p>
-    <a href="#cabinetEditor" class="cabinet-hero-link" id="cabinetEditorLink" hidden>Mở bàn thiết kế ↓</a>
+    <p>Bố trí thiết bị, đi dây và kiểm tra phương án cho hệ điện mặt trời.</p>
   </header>
   <p id="cabinetNotice" class="cabinet-note" role="status" hidden></p>
   <div class="cabinet-workspace" id="cabinetWorkspace" hidden>
-    <section class="card cabinet-section cabinet-project-import" aria-labelledby="cabinetProjectHeading">
-      <div class="cabinet-row">
-        <h2 id="cabinetProjectHeading">Nhập dự án Demo 3D</h2>
-        <button class="cabinet-button secondary" id="cabinetImportFile" type="button">Nhập tệp JSON</button>
-        <input id="cabinetProjectFile" type="file" accept=".json,application/json" hidden>
-      </div>
-      <div class="cabinet-manual-fields">
-        <label>Dự án đã lưu <select id="cabinetSavedProject"></select></label>
-        <label>Biến tần <select id="cabinetProjectBank"></select></label>
-        <button class="cabinet-button" type="button" id="cabinetApplyProject" disabled>Áp dụng vào tủ</button>
-      </div>
-      <p class="cabinet-muted" id="cabinetProjectStatus" role="status"></p>
-    </section>
-    <form class="card cabinet-inputs" id="cabinetForm">
-      <div class="cabinet-row">
-        <h2>Thông số công trình</h2>
-        <button class="cabinet-button secondary" id="cabinetSample" type="button">Dùng bộ số mẫu</button>
-      </div>
-      <p class="cabinet-muted">Các MPPT đang dùng được tính với cấu hình string giống nhau. Điện áp ba pha nhập theo dây–dây. Nhập 0 ở ô cho phép nếu chưa có dữ liệu.</p>
-      <div id="cabinetFields"></div>
-      <div class="cabinet-fields">
-        <label>Tấm nối tiếp theo từng MPPT, cách nhau bằng dấu phẩy
-          <input name="mpptModules" id="cabinetMpptModules" type="text" inputmode="text" placeholder="VD: 7, 9">
-        </label>
-      </div>
-      <p class="cabinet-muted">Có thể để trống nếu mọi string giống nhau. Khi nhập danh sách, mỗi MPPT dùng một string.</p>
-      <button class="cabinet-button" type="submit" id="cabinetCalculate">Tính và vẽ phương án</button>
-      <p id="cabinetInputStatus" class="cabinet-muted" role="status"></p>
-    </form>
-    <div class="cabinet-results" id="cabinetResults" aria-label="Kết quả thiết kế" hidden>
-      <section class="card cabinet-section">
-        <div class="cabinet-row">
-          <h2>Kết quả tính sơ bộ</h2>
-          <span id="cabinetVerdict" class="cabinet-badge"></span>
-        </div>
-        <dl id="cabinetMetrics" class="cabinet-metrics"></dl>
-        <h3>Điểm cần xử lý</h3>
-        <ul id="cabinetChecks" class="cabinet-checks"></ul>
-        <p class="cabinet-muted">Phạm vi gồm PV DC, nhánh AC hòa lưới, pin DC và ATS chuyển nguồn cho tải ưu tiên. Tủ tổng, kiểm tra nhiệt và phối hợp bảo vệ toàn hệ thống cần hồ sơ riêng.</p>
-      </section>
+    <nav class="cabinet-workspace-nav" aria-label="Điều hướng thiết kế">
+      <a href="#cabinetEditor" id="cabinetEditorLink" hidden>Bàn thiết kế</a>
+      <a href="#cabinetConfiguration">Cấu hình</a>
+      <a href="#cabinetAnalysis" data-cabinet-result-link hidden>Kiểm tra</a>
+      <a href="#cabinetDocuments" data-cabinet-result-link hidden>Sơ đồ</a>
+      <a href="#cabinetMaterials" data-cabinet-result-link hidden>Vật tư</a>
+      <a href="#cabinetReviewRequest" data-cabinet-result-link hidden>Gửi phương án</a>
+    </nav>
+    <div class="cabinet-results" id="cabinetResults" hidden>
       <section class="card cabinet-section cabinet-editor" id="cabinetEditor">
-        <div class="cabinet-row">
-          <h2>Bàn thiết kế tủ điện</h2>
+        <div class="cabinet-row cabinet-editor-heading">
+          <h2 id="cabinetEditorHeading" tabindex="-1">Bàn thiết kế</h2>
           <div class="cabinet-wire-actions">
             <button class="cabinet-button" id="cabinetAutoRoute" type="button">Tự động đi dây</button>
             <button class="cabinet-button secondary" id="cabinetExpand" type="button">Toàn màn hình</button>
           </div>
         </div>
-        <div class="cabinet-editor-bar" role="group" aria-label="Chế độ chỉnh sửa">
+        <div class="cabinet-editor-bar cabinet-mode-bar" role="group" aria-label="Chế độ chỉnh sửa">
           <button type="button" class="cabinet-chip" id="cabinetDeviceMode" aria-pressed="true">Bố trí thiết bị</button>
           <button type="button" class="cabinet-chip" id="cabinetRailMode" aria-pressed="false">Chỉnh ray DIN</button>
           <button type="button" class="cabinet-chip" id="cabinetFreeMode" aria-pressed="false">Đi dây tự do</button>
-          <button type="button" class="cabinet-chip" id="cabinetWireMode" aria-pressed="false">Dây theo phương án</button>
-          <button type="button" class="cabinet-chip" id="cabinetOverviewMode" aria-pressed="false">Xem tuyến dây</button>
+          <button type="button" class="cabinet-chip" id="cabinetWireMode" aria-pressed="false">Dây phương án</button>
+          <button type="button" class="cabinet-chip" id="cabinetOverviewMode" aria-pressed="false">Tuyến dây</button>
           <button type="button" class="cabinet-chip" id="cabinetSimMode" aria-pressed="false">Mô phỏng</button>
           <button type="button" class="cabinet-chip" id="cabinetUndo" disabled>Hoàn tác</button>
           <button type="button" class="cabinet-chip" id="cabinetRedo" disabled>Làm lại</button>
         </div>
         <div class="cabinet-lab-grid">
           <aside class="cabinet-library" id="cabinetDeviceControls" aria-label="Thư viện thiết bị">
-            <label for="cabinetLibrarySearch">Thiết bị và phụ kiện</label>
+            <h3>Thư viện thiết bị</h3>
+            <label class="cabinet-sr-only" for="cabinetLibrarySearch">Tìm thiết bị</label>
             <input type="search" id="cabinetLibrarySearch" placeholder="Tìm MCB, MCCB, ATS, SPD…">
             <select id="cabinetLibraryScope" aria-label="Phạm vi thư viện thiết bị">
               <option value="all">Tất cả thiết bị</option>
@@ -98,10 +67,83 @@
             </select>
             <div class="cabinet-library-items" id="cabinetLibraryItems"></div>
             <label class="cabinet-snap"><input id="cabinetSnap" type="checkbox"> Bám ray khi thả</label>
-            <label for="cabinetDevice">Thiết bị đang chọn</label>
+          </aside>
+          <div class="cabinet-lab-scene">
+            <div class="cabinet-editor-select cabinet-rail-controls" id="cabinetRailControls" hidden>
+              <label for="cabinetRail">Thanh ray</label><select id="cabinetRail"></select>
+              <label for="cabinetRailX">X (mm)</label><input type="number" id="cabinetRailX" step="1">
+              <label for="cabinetRailY">Y (mm)</label><input type="number" id="cabinetRailY" step="1">
+              <button type="button" class="cabinet-chip" id="cabinetApplyRail">Áp dụng</button>
+              <output id="cabinetRailSpacing"></output>
+            </div>
+            <div class="cabinet-editor-select" id="cabinetWireControls" hidden>
+              <label for="cabinetWire">Tuyến dây</label>
+              <select id="cabinetWire"></select>
+              <button type="button" class="cabinet-chip" id="cabinetAllLinks" hidden>Mọi tuyến</button>
+              <label for="cabinetWireCore">Lõi dây</label>
+              <select id="cabinetWireCore"></select>
+              <button type="button" class="cabinet-chip" id="cabinetConnectWire">Nối</button>
+              <button type="button" class="cabinet-chip" id="cabinetDisconnectWire">Tháo</button>
+              <button type="button" class="cabinet-chip" id="cabinetUnwire">Tháo mọi dây</button>
+              <label class="cabinet-show-wires"><input type="checkbox" id="cabinetShowAll"> Hiện mọi tuyến</label>
+            </div>
+            <section class="cabinet-manual" id="cabinetManualControls" aria-label="Đi dây tự do" hidden>
+              <div class="cabinet-manual-fields">
+                <label>Đầu đi<select id="cabinetManualFrom"></select></label>
+                <label>Đầu đến<select id="cabinetManualTo"></select></label>
+                <label>Màu dây<select id="cabinetManualColor"></select></label>
+              </div>
+              <div class="cabinet-editor-bar">
+                <button type="button" class="cabinet-chip" id="cabinetManualConnect">Nối hai đầu</button>
+                <button type="button" class="cabinet-chip" id="cabinetManualCancel">Hủy dây đang vẽ</button>
+                <label class="cabinet-show-wires"><input type="checkbox" id="cabinetManualShowTemplate"> Hiện dây phương án</label>
+              </div>
+              <div class="cabinet-editor-select">
+                <label for="cabinetManualWire">Dây đã vẽ</label><select id="cabinetManualWire"></select>
+                <button type="button" class="cabinet-chip" id="cabinetManualBend" aria-pressed="false">Chèn điểm uốn</button>
+                <button type="button" class="cabinet-chip" id="cabinetManualDelete">Xóa dây</button>
+              </div>
+              <p class="cabinet-muted">Dây tự do được lưu vào bố trí và bản DXF. Chế độ mô phỏng dùng các tuyến tính toán.</p>
+            </section>
+            <div class="cabinet-simulator" id="cabinetSimControls" hidden>
+              <fieldset><legend>Nguồn giả lập</legend>
+                <label><input type="checkbox" id="cabinetSimEvn" checked> EVN</label>
+                <label><input type="checkbox" id="cabinetSimEps" checked> EPS</label>
+                <label><input type="checkbox" id="cabinetSimPv" checked> PV</label>
+                <label id="cabinetSimBatteryLabel"><input type="checkbox" id="cabinetSimBattery" checked> Pin DC</label>
+                <label data-sim-ats><input type="checkbox" id="cabinetSimAuto"> ATS tự chuyển</label>
+              </fieldset>
+              <fieldset><legend>CB đang đóng</legend>
+                <label><input type="checkbox" id="cabinetSimGridBreaker" checked> GRID</label>
+                <label data-sim-ats><input type="checkbox" id="cabinetSimNormalBreaker" checked> EVN → ATS</label>
+                <label data-sim-ats><input type="checkbox" id="cabinetSimBackupBreaker" checked> EPS → ATS</label>
+                <label data-sim-ats><input type="checkbox" id="cabinetSimLoadBreaker" checked> Tải</label>
+              </fieldset>
+              <label id="cabinetSimHourControl" hidden>Giờ trong Demo
+                <select id="cabinetSimHour"></select>
+              </label>
+              <dl class="cabinet-telemetry" id="cabinetTelemetry" aria-label="Số đo mô phỏng"></dl>
+              <ul class="cabinet-sim-alerts" id="cabinetSimAlerts"></ul>
+            </div>
+            <div class="cabinet-editor-bar" id="cabinetViewControls" role="group" aria-label="Góc nhìn mô hình">
+              <button type="button" class="cabinet-chip" data-view="left" aria-label="Xoay tủ sang trái">↶</button>
+              <button type="button" class="cabinet-chip" data-view="right" aria-label="Xoay tủ sang phải">↷</button>
+              <button type="button" class="cabinet-chip" data-view="zoomIn" aria-label="Phóng to">+</button>
+              <button type="button" class="cabinet-chip" data-view="zoomOut" aria-label="Thu nhỏ">−</button>
+              <button type="button" class="cabinet-chip" data-view="flat">Mặt đứng</button>
+              <button type="button" class="cabinet-chip" data-view="home">Xem góc 3D</button>
+              <button type="button" class="cabinet-chip" id="cabinetResetLayout">Về bố trí mẫu</button>
+            </div>
+            <div class="cabinet-wire-stage">
+              <canvas id="cabinetModel" width="900" height="760" role="img" aria-label="Bàn thiết kế tủ điện. Kéo ảnh linh kiện trên ray hoặc nối hai cổng được đánh số."></canvas>
+            </div>
+          </div>
+          <aside class="cabinet-library cabinet-selection" id="cabinetSelection" aria-label="Thông tin thiết bị được chọn">
+            <h3>Thiết bị đang chọn</h3>
+            <label class="cabinet-sr-only" for="cabinetDevice">Chọn thiết bị</label>
             <select id="cabinetDevice"></select>
             <button type="button" class="cabinet-chip" id="cabinetPlaceDevice">Tìm chỗ trên ray</button>
-            <details class="cabinet-device-spec" id="cabinetDeviceSpec">
+            <details class="cabinet-device-spec" id="cabinetDeviceSpec" open>
               <summary>Thông số kỹ thuật thiết bị</summary>
               <p class="cabinet-part-title" id="cabinetPartTitle"></p>
               <p class="cabinet-muted" id="cabinetPartNote"></p>
@@ -113,82 +155,12 @@
             </details>
             <button type="button" class="cabinet-chip" id="cabinetParkDevice">Đưa khỏi mặt tủ</button>
           </aside>
-          <div class="cabinet-lab-scene">
-        <div class="cabinet-editor-select cabinet-rail-controls" id="cabinetRailControls" hidden>
-          <label for="cabinetRail">Thanh ray</label><select id="cabinetRail"></select>
-          <label for="cabinetRailX">X (mm)</label><input type="number" id="cabinetRailX" step="1">
-          <label for="cabinetRailY">Y (mm)</label><input type="number" id="cabinetRailY" step="1">
-          <button type="button" class="cabinet-chip" id="cabinetApplyRail">Áp dụng</button>
-          <output id="cabinetRailSpacing"></output>
-        </div>
-        <div class="cabinet-editor-select" id="cabinetWireControls" hidden>
-          <label for="cabinetWire">Tuyến dây</label>
-          <select id="cabinetWire"></select>
-          <button type="button" class="cabinet-chip" id="cabinetAllLinks" hidden>Mọi tuyến</button>
-          <label for="cabinetWireCore">Lõi dây</label>
-          <select id="cabinetWireCore"></select>
-          <button type="button" class="cabinet-chip" id="cabinetConnectWire">Nối</button>
-          <button type="button" class="cabinet-chip" id="cabinetDisconnectWire">Tháo</button>
-          <button type="button" class="cabinet-chip" id="cabinetUnwire">Tháo mọi dây</button>
-          <label class="cabinet-show-wires"><input type="checkbox" id="cabinetShowAll"> Hiện mọi tuyến</label>
-        </div>
-        <section class="cabinet-manual" id="cabinetManualControls" aria-label="Đi dây tự do" hidden>
-          <div class="cabinet-manual-fields">
-            <label>Đầu đi<select id="cabinetManualFrom"></select></label>
-            <label>Đầu đến<select id="cabinetManualTo"></select></label>
-            <label>Màu dây<select id="cabinetManualColor"></select></label>
-          </div>
-          <div class="cabinet-editor-bar">
-            <button type="button" class="cabinet-chip" id="cabinetManualConnect">Nối hai đầu</button>
-            <button type="button" class="cabinet-chip" id="cabinetManualCancel">Hủy dây đang vẽ</button>
-            <label class="cabinet-show-wires"><input type="checkbox" id="cabinetManualShowTemplate"> Hiện dây phương án</label>
-          </div>
-          <div class="cabinet-editor-select">
-            <label for="cabinetManualWire">Dây đã vẽ</label><select id="cabinetManualWire"></select>
-            <button type="button" class="cabinet-chip" id="cabinetManualBend" aria-pressed="false">Chèn điểm uốn</button>
-            <button type="button" class="cabinet-chip" id="cabinetManualDelete">Xóa dây</button>
-          </div>
-          <p class="cabinet-muted">Dây tự do được lưu vào bố trí và bản DXF. Chế độ mô phỏng dùng các tuyến tính toán.</p>
-        </section>
-        <div class="cabinet-simulator" id="cabinetSimControls" hidden>
-          <fieldset><legend>Nguồn giả lập</legend>
-            <label><input type="checkbox" id="cabinetSimEvn" checked> EVN</label>
-            <label><input type="checkbox" id="cabinetSimEps" checked> EPS</label>
-            <label><input type="checkbox" id="cabinetSimPv" checked> PV</label>
-            <label id="cabinetSimBatteryLabel"><input type="checkbox" id="cabinetSimBattery" checked> Pin DC</label>
-            <label data-sim-ats><input type="checkbox" id="cabinetSimAuto"> ATS tự chuyển</label>
-          </fieldset>
-          <fieldset><legend>CB đang đóng</legend>
-            <label><input type="checkbox" id="cabinetSimGridBreaker" checked> GRID</label>
-            <label data-sim-ats><input type="checkbox" id="cabinetSimNormalBreaker" checked> EVN → ATS</label>
-            <label data-sim-ats><input type="checkbox" id="cabinetSimBackupBreaker" checked> EPS → ATS</label>
-            <label data-sim-ats><input type="checkbox" id="cabinetSimLoadBreaker" checked> Tải</label>
-          </fieldset>
-          <label id="cabinetSimHourControl" hidden>Giờ trong Demo
-            <select id="cabinetSimHour"></select>
-          </label>
-          <dl class="cabinet-telemetry" id="cabinetTelemetry" aria-label="Số đo mô phỏng"></dl>
-          <ul class="cabinet-sim-alerts" id="cabinetSimAlerts"></ul>
-        </div>
-        <div class="cabinet-editor-bar" id="cabinetViewControls" role="group" aria-label="Góc nhìn mô hình">
-          <button type="button" class="cabinet-chip" data-view="left" aria-label="Xoay tủ sang trái">↶</button>
-          <button type="button" class="cabinet-chip" data-view="right" aria-label="Xoay tủ sang phải">↷</button>
-          <button type="button" class="cabinet-chip" data-view="zoomIn" aria-label="Phóng to">+</button>
-          <button type="button" class="cabinet-chip" data-view="zoomOut" aria-label="Thu nhỏ">−</button>
-          <button type="button" class="cabinet-chip" data-view="flat">Mặt đứng</button>
-          <button type="button" class="cabinet-chip" data-view="home">Xem góc 3D</button>
-          <button type="button" class="cabinet-chip" id="cabinetResetLayout">Về bố trí mẫu</button>
-        </div>
-        <div class="cabinet-wire-stage">
-          <canvas id="cabinetModel" width="900" height="760" role="img" aria-label="Bàn thiết kế tủ điện. Kéo ảnh linh kiện trên ray hoặc nối hai cổng được đánh số."></canvas>
           <aside class="cabinet-wire-inspector" id="cabinetWireInspector" aria-labelledby="cabinetWireInspectorTitle" hidden>
             <h3 id="cabinetWireInspectorTitle">Đầu nối và màu dây</h3>
             <label class="cabinet-wire-filter">Tìm tuyến<input type="search" id="cabinetWireSearch" placeholder="EVN, ATS, QF-AC…"></label>
             <div id="cabinetWireList" class="cabinet-wire-list"></div>
             <p class="cabinet-muted">Chọn một dòng để làm nổi tuyến trên mặt tủ.</p>
           </aside>
-        </div>
-          </div>
         </div>
         <div class="cabinet-editor-bar" id="cabinetMoveControls" role="group" aria-label="Di chuyển đối tượng đang chọn">
           <span>Di chuyển</span>
@@ -203,22 +175,78 @@
           <button type="button" class="cabinet-chip" data-position="0" aria-pressed="false">0 · Tách nguồn</button>
           <button type="button" class="cabinet-chip" data-position="II" aria-pressed="false">II · EPS</button>
         </div>
-        <p class="cabinet-muted" id="cabinetEditorStatus" role="status"></p>
-        <p class="cabinet-muted">Kéo nền để dịch mặt đứng. Kéo thiết bị đến vị trí trống hoặc bật Bám ray khi thả. Các cổng đánh số thuộc mạch mô phỏng của phương án. Số đo mô phỏng lấy từ thông số khai báo. Khi triển khai, đối chiếu chân đấu, trung tính và khoảng cách lắp theo thiết bị.</p>
+        <div class="cabinet-editor-footer">
+          <p class="cabinet-muted" id="cabinetEditorStatus" role="status"></p>
+          <dl class="cabinet-editor-readout">
+            <div><dt>Dàn PV</dt><dd id="cabinetReadoutPv">—</dd></div>
+            <div><dt>Lưới AC</dt><dd id="cabinetReadoutGrid">—</dd></div>
+            <div><dt>Vị trí DIN</dt><dd id="cabinetReadoutDin">—</dd></div>
+          </dl>
+          <p class="cabinet-muted cabinet-editor-note">Cổng trên mô hình dùng để bố trí. Đối chiếu chân đấu và khoảng cách lắp theo tài liệu của hãng khi triển khai.</p>
+        </div>
       </section>
-      <section class="card cabinet-section">
+    </div>
+    <section class="cabinet-configuration" id="cabinetConfiguration" aria-label="Cấu hình công trình">
+      <section class="card cabinet-section cabinet-project-import" id="cabinetImport" aria-labelledby="cabinetProjectHeading">
+        <div class="cabinet-row">
+          <h2 id="cabinetProjectHeading">Nhập dự án Demo 3D</h2>
+          <button class="cabinet-button secondary" id="cabinetImportFile" type="button">Nhập tệp JSON</button>
+          <input id="cabinetProjectFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="cabinet-manual-fields">
+          <label>Dự án đã lưu <select id="cabinetSavedProject"></select></label>
+          <label>Biến tần <select id="cabinetProjectBank"></select></label>
+          <button class="cabinet-button" type="button" id="cabinetApplyProject" disabled>Áp dụng vào tủ</button>
+        </div>
+        <p class="cabinet-muted" id="cabinetProjectStatus" role="status"></p>
+      </section>
+      <form class="card cabinet-inputs" id="cabinetForm">
+        <div class="cabinet-row">
+          <h2>Thông số công trình</h2>
+          <button class="cabinet-button secondary" id="cabinetSample" type="button">Dùng bộ số mẫu</button>
+        </div>
+        <p class="cabinet-muted">Các MPPT đang dùng được tính với cấu hình string giống nhau. Điện áp ba pha nhập theo dây–dây. Nhập 0 ở ô cho phép nếu chưa có dữ liệu.</p>
+        <div id="cabinetFields"></div>
+        <div class="cabinet-fields">
+          <label>Tấm nối tiếp theo từng MPPT, cách nhau bằng dấu phẩy
+            <input name="mpptModules" id="cabinetMpptModules" type="text" inputmode="text" placeholder="VD: 7, 9">
+          </label>
+        </div>
+        <p class="cabinet-muted">Có thể để trống nếu mọi string giống nhau. Khi nhập danh sách, mỗi MPPT dùng một string.</p>
+        <button class="cabinet-button" type="submit" id="cabinetCalculate">Tính và vẽ phương án</button>
+        <p id="cabinetInputStatus" class="cabinet-muted" role="status"></p>
+      </form>
+    </section>
+    <div class="cabinet-output" id="cabinetOutput" aria-label="Kết quả thiết kế" hidden>
+      <section class="card cabinet-section cabinet-analysis" id="cabinetAnalysis">
+        <div class="cabinet-row">
+          <h2>Kết quả tính sơ bộ</h2>
+          <span id="cabinetVerdict" class="cabinet-badge"></span>
+        </div>
+        <div class="cabinet-analysis-columns">
+          <dl id="cabinetMetrics" class="cabinet-metrics"></dl>
+          <div class="cabinet-review">
+            <h3>Điểm cần xử lý</h3>
+            <ul id="cabinetChecks" class="cabinet-checks"></ul>
+          </div>
+        </div>
+        <p class="cabinet-muted">Phạm vi gồm PV DC, nhánh AC hòa lưới, pin DC và ATS chuyển nguồn cho tải ưu tiên. Tủ tổng, kiểm tra nhiệt và phối hợp bảo vệ toàn hệ thống cần hồ sơ riêng.</p>
+      </section>
+      <section class="card cabinet-section cabinet-documents" id="cabinetDocuments">
         <div class="cabinet-row">
           <h2>Sơ đồ và bố trí tủ</h2>
           <button class="cabinet-button secondary" type="button" id="cabinetDxf">Tải DXF</button>
         </div>
-        <figure><div class="cabinet-figure"><canvas id="cabinetSchematic" role="img" aria-label="Sơ đồ một sợi của nhánh PV, hòa lưới, pin tùy chọn và chống sét"></canvas></div><figcaption>Sơ đồ một sợi nguyên lý. Ký hiệu SPD là nhánh song song nối PE. Các tuyến MPPT độc lập.</figcaption></figure>
-        <figure id="cabinetAtsFigure" hidden>
-          <div class="cabinet-figure cabinet-wide"><canvas id="cabinetAtsSchematic" role="img" aria-label="Sơ đồ nguyên lý ATS với nguồn EVN, nguồn BACKUP/EPS, GRID inverter, tải ưu tiên và PE"></canvas></div>
-          <figcaption id="cabinetAtsCaption"></figcaption>
-        </figure>
-        <figure><div class="cabinet-figure cabinet-portrait"><canvas id="cabinetFront" role="img" aria-label="Mặt trước tủ điện với các ray DIN bố trí theo vùng PV, AC, pin và PE"></canvas></div><figcaption id="cabinetDimensions"></figcaption></figure>
+        <div class="cabinet-drawing-grid">
+          <figure><div class="cabinet-figure"><canvas id="cabinetSchematic" role="img" aria-label="Sơ đồ một sợi của nhánh PV, hòa lưới, pin tùy chọn và chống sét"></canvas></div><figcaption>Sơ đồ một sợi nguyên lý. Ký hiệu SPD là nhánh song song nối PE. Các tuyến MPPT độc lập.</figcaption></figure>
+          <figure id="cabinetAtsFigure" hidden>
+            <div class="cabinet-figure cabinet-wide"><canvas id="cabinetAtsSchematic" role="img" aria-label="Sơ đồ nguyên lý ATS với nguồn EVN, nguồn BACKUP/EPS, GRID inverter, tải ưu tiên và PE"></canvas></div>
+            <figcaption id="cabinetAtsCaption"></figcaption>
+          </figure>
+          <figure><div class="cabinet-figure cabinet-portrait"><canvas id="cabinetFront" role="img" aria-label="Mặt trước tủ điện với các ray DIN bố trí theo vùng PV, AC, pin và PE"></canvas></div><figcaption id="cabinetDimensions"></figcaption></figure>
+        </div>
       </section>
-      <section class="card cabinet-section">
+      <section class="card cabinet-section" id="cabinetMaterials">
         <div class="cabinet-row">
           <h2>Bảng dự trù vật tư</h2>
           <button class="cabinet-button secondary" type="button" id="cabinetCsv">Tải CSV</button>
@@ -228,7 +256,7 @@
         </div>
         <p id="cabinetTotal" class="cabinet-total"></p>
       </section>
-      <section class="card cabinet-section">
+      <section class="card cabinet-section" id="cabinetReviewRequest">
         <h2>Gửi phương án cho kỹ thuật</h2>
         <form class="cabinet-contact" id="cabinetSend">
           <label>Họ và tên<input name="name" maxlength="100" autocomplete="name" required></label>
@@ -267,7 +295,7 @@
 <script src="/js/cabinet-sim.js?v=2"></script>
 <script src="/js/cabinet-drawing.js?v=10"></script>
 <script src="/js/cabinet-free-wiring.js?v=2"></script>
-<script src="/js/cabinet-3d.js?v=10"></script>
-<script src="/js/solar-cabinet.js?v=9"></script>
+<script src="/js/cabinet-3d.js?v=11"></script>
+<script src="/js/solar-cabinet.js?v=10"></script>
 </body>
 </html>

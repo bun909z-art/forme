@@ -15,6 +15,14 @@
   let draft;
   let enabled = true;
   let generation = 0;
+  const outputLinks = document.querySelectorAll('[data-cabinet-result-link]');
+
+  function showResult(visible) {
+    $('cabinetResults').hidden = !visible;
+    $('cabinetOutput').hidden = !visible;
+    $('cabinetEditorLink').hidden = !visible;
+    for (const link of outputLinks) link.hidden = !visible;
+  }
 
   async function request(url, body) {
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -102,6 +110,8 @@
 
   function render(result) {
     const { metrics: m, layout } = result;
+    $('cabinetReadoutPv').textContent = reading(m.pvKw, 'kWp');
+    $('cabinetReadoutGrid').textContent = result.input.phase + ' pha · ' + reading(result.input.voltage, 'V');
     const pairs = [
       ['Dàn PV', reading(m.pvKw, 'kWp') + ' · ' + m.strings + ' string'],
       ['Voc khi lạnh', reading(m.vocCold, 'V')],
@@ -155,6 +165,7 @@
       const onRay = placed.filter(part => CabinetPlan.bounds(model, part, result.plan).rail !== undefined);
       const occupied = onRay.reduce((total, part) => total + part.modules, 0);
       const free = placed.length - onRay.length;
+      $('cabinetReadoutDin').textContent = occupied + '/' + (layout.rails.length * layout.capacity);
       $('cabinetDimensions').textContent = 'Vỏ tham khảo ' + layout.width + ' × ' + layout.height + ' × ' + layout.depth +
         ' mm · ' + occupied + '/' + (layout.rails.length * layout.capacity) + ' vị trí DIN đã dùng' + (free ? ' · ' + free + ' thiết bị đặt tự do.' : '.');
     }
@@ -169,11 +180,10 @@
       renderPlacement();
     });
     $('cabinetSendStatus').textContent = '';
-    $('cabinetResults').hidden = false;
-    $('cabinetEditorLink').hidden = false;
+    showResult(true);
   }
 
-  async function calculate() {
+  async function calculate(openEditor) {
     if (!enabled) return;
     const ticket = ++generation;
     const input = Object.fromEntries([...form.elements].filter(control => control.name && !control.disabled && control !== $('cabinetMpptModules'))
@@ -189,6 +199,10 @@
       current = result;
       render(result);
       $('cabinetInputStatus').textContent = 'Đã cập nhật kết quả.';
+      if (openEditor) {
+        $('cabinetEditorHeading').focus({ preventScroll: true });
+        $('cabinetEditor').scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
     } catch (err) {
       if (ticket === generation) $('cabinetInputStatus').textContent = err.message || 'Không tính được phương án.';
     } finally {
@@ -275,7 +289,10 @@
     controls.voc.closest('details').open = true;
   };
 
-  form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    calculate(event.submitter?.id === 'cabinetCalculate');
+  });
   form.addEventListener('input', event => {
     ++generation;
     if (event.target.type === 'checkbox') syncOptionalFields();
@@ -286,8 +303,7 @@
     }
     $('cabinetCalculate').disabled = false;
     $('cabinetInputStatus').textContent = 'Đã thay đổi thông số. Tính lại để cập nhật phương án.';
-    $('cabinetResults').hidden = true;
-    $('cabinetEditorLink').hidden = true;
+    showResult(false);
     current = null;
   });
   form.addEventListener('invalid', event => {
@@ -295,7 +311,7 @@
     if (details) details.open = true;
   }, true);
   $('cabinetSample').onclick = () => {
-    draft = undefined; demoProfile = undefined; loadInputs(); selectProject(); form.requestSubmit();
+    draft = undefined; demoProfile = undefined; loadInputs(); selectProject(); form.requestSubmit($('cabinetCalculate'));
   };
   $('cabinetExpand').hidden = !document.fullscreenEnabled;
   $('cabinetExpand').onclick = async () => {

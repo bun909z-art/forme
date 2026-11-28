@@ -450,29 +450,35 @@
       handle = null;
       terminals = [];
       const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      gradient.addColorStop(0, '#edf4f1');
-      gradient.addColorStop(1, '#d5e3de');
+      gradient.addColorStop(0, '#192941');
+      gradient.addColorStop(1, '#111c2e');
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      box(0, 0, width, height, -depth * 0.38, 0, '#a8bab7', '#d0dfda', '#778e8c', '#728984');
-      polygon(plane(10, 10, width - 20, height - 20, 1), '#f7faf9', '#b1c4bf');
+      ctx.strokeStyle = '#293d57';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 14; x < canvas.width; x += 28) { ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); }
+      for (let y = 14; y < canvas.height; y += 28) { ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); }
+      ctx.stroke();
+      box(0, 0, width, height, -depth * 0.38, 0, '#8192a7', '#bfd0e1', '#4e6481', '#415774');
+      polygon(plane(10, 10, width - 20, height - 20, 1), '#eaf0f7', '#94abc3');
       if (isFlat) {
         for (let y = 40; y < height - 25; y += 15) {
           for (let x = 33; x < width - 31; x += 15) {
             const dot = project(x, y, 2);
-            ctx.fillStyle = '#d6e4df';
+            ctx.fillStyle = '#c5d5e7';
             ctx.fillRect(dot.x, dot.y, 1.6, 1.6);
           }
         }
       }
-      for (const x of [11, width - 31]) polygon(plane(x, 34, 20, height - 69, 4), '#79989b', '#536f75');
+      for (const x of [11, width - 31]) polygon(plane(x, 34, 20, height - 69, 4), '#71879e', '#516882');
       railHandles = [];
       for (let index = 0; index < model.layout.rails.length; index++) {
         const rail = model.layout.rails[index];
         const { x, y, w, h } = CabinetPlan.railBounds(model, index, plan);
         const selected = mode === 'rails' && index === selectedRail;
-        box(x, y + CabinetPlan.railInset, w, h, 2, 10, selected ? '#72b799' : '#cbd4d7', '#eff5f2', '#85959e');
-        label(CabinetPlan.labels[rail.group], x, y - 22, 2, '#2b514b', 11);
+        box(x, y + CabinetPlan.railInset, w, h, 2, 10, selected ? '#91baff' : '#c5d2e2', '#edf3f9', '#8195af');
+        label(CabinetPlan.labels[rail.group], x, y - 22, 2, '#2b4768', 11);
         if (mode === 'rails') {
           const grip = project(x + w + 9, y + 23, 10);
           railHandles.push(grip);
@@ -513,7 +519,7 @@
         const face = plane(x, y, w, h, z);
         const selected = part === selectedDevice && mode === 'devices';
         if (!isFlat) box(x, y, w, h, 10, z, '#c9d4d2', '#d4e0e0', '#8c9faa', '#778e8c');
-        if (selected) polygon(face, '#e8f5ee', '#207858');
+        if (selected) polygon(face, '#dae9ff', '#255bad');
         const [origin, right, , bottom] = face;
         ctx.save();
         ctx.transform(right.x - origin.x, right.y - origin.y, bottom.x - origin.x, bottom.y - origin.y, origin.x, origin.y);
@@ -974,6 +980,7 @@
     byId('cabinetSimAuto').onchange = simulate;
     function setMode(next) {
       mode = next;
+      byId('cabinetSelection').hidden = next !== 'devices';
       wireFocus = '';
       armed = null;
       wireStart = null;
