@@ -28,7 +28,7 @@ Trong admin, **Tính Pin Lưu Trữ** chứa bố cục, thông số, biểu gi�
 
 Công cụ khảo sát một biến tần một pha hoặc ba pha với các MPPT độc lập có cùng cấu hình string. Có thể bổ sung pin DC và ATS chuyển hở EVN–BACKUP/EPS cho tải ưu tiên. Sơ đồ ATS tự đổi giữa 2P (L, N) và 4P (A, B, C, N). Kết quả gồm kiểm tra Voc theo nhiệt độ, giới hạn MPPT, dòng AC/DC, tiết diện theo sụt áp, bảng dự trù và bố trí ray DIN. Trong mô hình 3D, kéo thiết bị trên ray DIN đúng nhóm, xoay tủ, chỉnh điểm dẫn dây và thử chuyển tải qua I, 0, II. Bản nháp tính toán và bố trí gần nhất tự lưu trên trình duyệt. Tải DXF để mở sơ đồ nguyên lý, mặt tủ và tuyến dây đã chỉnh trong phần mềm CAD. Tải CSV để mở bảng vật tư.
 
-Bàn thiết kế có thư viện linh kiện theo phương án và cầu đấu dự phòng. Kéo thẻ vào ray DIN hoặc chọn thẻ rồi chạm lên ray. Ở chế độ **Đi dây**, chọn tuyến và lõi, kéo giữa hai cổng hoặc dùng nút Nối/Tháo. Có thể hoàn tác và làm lại các thay đổi trong phiên chỉnh sửa. Bảng vật tư có thêm các cầu đấu đã đặt lên ray.
+Bàn thiết kế mở ở mặt đứng với ảnh minh họa linh kiện và cổng kết nối logic. Thư viện gồm linh kiện theo phương án và cầu đấu dự phòng. Kéo thẻ vào ray DIN hoặc chọn thẻ rồi chạm lên ray. Ở chế độ **Đi dây**, chạm ảnh để lọc tuyến của thiết bị hoặc chọn tuyến và lõi, kéo giữa hai cổng hoặc dùng nút Nối/Tháo. Có thể hoàn tác và làm lại các thay đổi trong phiên chỉnh sửa. Bảng vật tư có thêm các cầu đấu đã đặt lên ray.
 
 Chế độ **Mô phỏng** cho bật/tắt nguồn và CB, quan sát tuyến có điện, trạng thái tải và cảnh báo hở tuyến. ATS có thao tác tay hoặc tự chuyển qua vị trí 0 theo trạng thái hai nguồn. Số đo tải dùng thông số đã khai báo và mô hình trạng thái của tủ Solar.
 

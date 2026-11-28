@@ -7,7 +7,7 @@
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css?v=3">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=4">
 </head>
 <body>
 <header class="topbar">
@@ -25,6 +25,7 @@
   <header class="cabinet-hero">
     <h1>Thiết Kế Tủ Điện Solar</h1>
     <p>Nhập thông số dàn PV, biến tần và tuyến cáp để kiểm tra cấu hình, dự trù vật tư và bố trí tủ cho hệ một biến tần.</p>
+    <a href="#cabinetEditor" class="cabinet-hero-link" id="cabinetEditorLink" hidden>Mở bàn thiết kế ↓</a>
   </header>
   <p id="cabinetNotice" class="cabinet-note" role="status" hidden></p>
   <div class="cabinet-workspace" id="cabinetWorkspace" hidden>
@@ -75,6 +76,7 @@
         <div class="cabinet-editor-select" id="cabinetWireControls" hidden>
           <label for="cabinetWire">Tuyến dây</label>
           <select id="cabinetWire"></select>
+          <button type="button" class="cabinet-chip" id="cabinetAllLinks" hidden>Mọi tuyến</button>
           <label for="cabinetWireCore">Lõi dây</label>
           <select id="cabinetWireCore"></select>
           <button type="button" class="cabinet-chip" id="cabinetConnectWire">Nối</button>
@@ -99,17 +101,17 @@
           <dl class="cabinet-telemetry" id="cabinetTelemetry" aria-label="Số đo mô phỏng"></dl>
           <ul class="cabinet-sim-alerts" id="cabinetSimAlerts"></ul>
         </div>
-        <canvas id="cabinetModel" width="880" height="680" role="img" aria-label="Mô hình tủ điện 3D có thể xoay, di chuyển linh kiện và chỉnh điểm dẫn dây"></canvas>
-          </div>
-        </div>
         <div class="cabinet-editor-bar" id="cabinetViewControls" role="group" aria-label="Góc nhìn mô hình">
           <button type="button" class="cabinet-chip" data-view="left" aria-label="Xoay tủ sang trái">↶</button>
           <button type="button" class="cabinet-chip" data-view="right" aria-label="Xoay tủ sang phải">↷</button>
           <button type="button" class="cabinet-chip" data-view="zoomIn" aria-label="Phóng to">+</button>
           <button type="button" class="cabinet-chip" data-view="zoomOut" aria-label="Thu nhỏ">−</button>
           <button type="button" class="cabinet-chip" data-view="flat">Mặt đứng</button>
-          <button type="button" class="cabinet-chip" data-view="home">Góc 3D</button>
+          <button type="button" class="cabinet-chip" data-view="home">Xem góc 3D</button>
           <button type="button" class="cabinet-chip" id="cabinetResetLayout">Về bố trí mẫu</button>
+        </div>
+        <canvas id="cabinetModel" width="900" height="760" role="img" aria-label="Bàn thiết kế tủ điện. Kéo ảnh linh kiện trên ray hoặc nối hai cổng được đánh số."></canvas>
+          </div>
         </div>
         <div class="cabinet-editor-bar" id="cabinetMoveControls" role="group" aria-label="Di chuyển đối tượng đang chọn">
           <span>Di chuyển</span>
@@ -125,7 +127,7 @@
           <button type="button" class="cabinet-chip" data-position="II" aria-pressed="false">II · EPS</button>
         </div>
         <p class="cabinet-muted" id="cabinetEditorStatus" role="status"></p>
-        <p class="cabinet-muted">Kéo nền để xoay tủ. Các cổng trên bàn thiết kế là cổng logic. Số đo mô phỏng lấy từ thông số khai báo. Khi triển khai, đối chiếu chân đấu, trung tính và khoảng cách lắp theo thiết bị.</p>
+        <p class="cabinet-muted">Kéo nền để dịch mặt đứng. Ảnh minh họa thiết bị và các cổng đánh số thể hiện kết nối logic. Số đo mô phỏng lấy từ thông số khai báo. Khi triển khai, đối chiếu chân đấu, trung tính và khoảng cách lắp theo thiết bị.</p>
       </section>
       <section class="card cabinet-section">
         <div class="cabinet-row">
@@ -184,7 +186,7 @@
 <script src="/js/cabinet-plan.js?v=2"></script>
 <script src="/js/cabinet-sim.js"></script>
 <script src="/js/cabinet-drawing.js?v=3"></script>
-<script src="/js/cabinet-3d.js?v=2"></script>
-<script src="/js/solar-cabinet.js?v=3"></script>
+<script src="/js/cabinet-3d.js?v=3"></script>
+<script src="/js/solar-cabinet.js?v=4"></script>
 </body>
 </html>

@@ -6,6 +6,40 @@
     evn: 'cabinetSimEvn', eps: 'cabinetSimEps', pv: 'cabinetSimPv', battery: 'cabinetSimBattery', gridBreaker: 'cabinetSimGridBreaker',
     normalBreaker: 'cabinetSimNormalBreaker', backupBreaker: 'cabinetSimBackupBreaker', loadBreaker: 'cabinetSimLoadBreaker'
   };
+  const atlas = new Image();
+  atlas.src = '/assets/cabinet-hardware.png';
+  // Crop rectangles in the 1254 × 1254 source atlas.
+  const cells = {
+    breaker: [94, 16, 213, 391], ats: [430, 28, 392, 372], spd: [918, 28, 268, 375],
+    fuse: [151, 432, 113, 397], isolator: [504, 430, 247, 394], battery: [915, 433, 263, 389],
+    lights: [42, 855, 320, 372], earth: [432, 931, 389, 246], terminal: [866, 858, 362, 367]
+  };
+
+  function artwork(part) {
+    if (part.label === 'ATS') return 'ats';
+    if (part.label.startsWith('SPD')) return 'spd';
+    if (part.label === 'HL-ATS') return 'lights';
+    if (part.label === 'QF-BAT') return 'battery';
+    if (part.label.startsWith('FU-')) return 'fuse';
+    if (part.label.startsWith('QS-')) return 'isolator';
+    if (part.group === 'PE') return 'earth';
+    if (part.optional) return 'terminal';
+    return 'breaker';
+  }
+
+  function hardware(ctx, part, x, y, width, height, naturalRatio = width / height) {
+    if (!atlas.complete || !atlas.naturalWidth) return false;
+    const [sx, sy, sw, sh] = cells[artwork(part)];
+    const ratio = (sw / sh) / naturalRatio;
+    const w = width * Math.min(1, ratio);
+    const h = height * Math.min(1, 1 / ratio);
+    ctx.drawImage(atlas, sx, sy, sw, sh, x + (width - w) / 2, y + (height - h) / 2, w, h);
+    return true;
+  }
+
+  const breakerControls = {
+    'acBreaker-0': 'gridBreaker', 'atsGrid-0': 'normalBreaker', 'atsEps-0': 'backupBreaker', 'atsLoad-0': 'loadBreaker'
+  };
   const mounts = new WeakMap();
   const cap = (value, lo, hi) => Math.max(lo, Math.min(value, hi));
   const byId = id => document.getElementById(id);
@@ -14,7 +48,12 @@
   function mount(canvas, result, onChange) {
     mounts.get(canvas)?.();
     let transferTimer;
-    mounts.set(canvas, () => clearTimeout(transferTimer));
+    const loaded = () => { library(); draw(); };
+    atlas.addEventListener('load', loaded, { once: true });
+    mounts.set(canvas, () => {
+      clearTimeout(transferTimer);
+      atlas.removeEventListener('load', loaded);
+    });
     const model = CabinetPlan.create(result);
     const ctx = canvas.getContext('2d');
     const { width, height, depth } = model.layout;
@@ -22,13 +61,16 @@
     const wireSelect = byId('cabinetWire');
     const status = byId('cabinetEditorStatus');
     let plan = CabinetPlan.sanitize(model, result.plan);
-    let yaw = -0.25, pitch = -0.13, zoom = 1;
+    let yaw = 0, pitch = 0, zoom = 1;
+    let isFlat = true;
+    let panX = 0, panY = 0;
     let mode = 'devices';
     let position = 'I';
     let simulation;
     let armed = null;
     let wireStart = null;
     let wirePointer = null;
+    let wireDevice = null;
     let terminals = [];
     const coreSelect = byId('cabinetWireCore');
     const history = [CabinetPlan.sanitize(model, plan)];
@@ -41,10 +83,11 @@
     let selectedWire = model.links.find(link => link.id === 'ats-grid') || model.links[0];
 
     const names = Object.fromEntries(result.bom.map(part => [part.label, part.name]));
+    const partCode = part => {
+      const matches = model.devices.filter(item => item.label === part.label);
+      return matches.length > 1 ? part.label + ' ' + (matches.indexOf(part) + 1) : part.label;
+    };
     const partName = part => part.name || names[part.label] || part.label;
-    wireSelect.replaceChildren(...model.links.map(link => new Option(link.title + ' (' + link.cores.join(' · ') + ')', link.id)));
-
-    wireSelect.value = selectedWire?.id ?? '';
     byId('cabinetSimAuto').checked = false;
     byId('cabinetSimBatteryLabel').hidden = !result.battery;
     document.querySelectorAll('[data-sim-ats]').forEach(label => { label.hidden = !result.ats; });
@@ -57,10 +100,10 @@
       const cx = x - width / 2, cy = y - height / 2;
       const cos = Math.cos(yaw), sin = Math.sin(yaw);
       const cosp = Math.cos(pitch), sinp = Math.sin(pitch);
-      const k = zoom * Math.min((canvas.width - 130) / (width + 250), (canvas.height - 48) / (height + 110));
+      const k = zoom * Math.min((canvas.width - 70) / (width + 35), (canvas.height - 35) / (height + 26));
       const w = -cx * sin + z * cos;
-      return { x: canvas.width / 2 + (cx * cos + z * sin) * k,
-        y: canvas.height / 2 + (cy * cosp - w * sinp) * k };
+      return { x: canvas.width / 2 + panX + (cx * cos + z * sin) * k,
+        y: canvas.height / 2 + panY + (cy * cosp - w * sinp) * k };
     }
 
     function unproject(point, z) {
@@ -170,21 +213,39 @@
       const list = model.devices.filter(part => searchText(part.label + ' ' + partName(part)).includes(search));
       byId('cabinetLibraryItems').replaceChildren(...list.map(part => {
         const item = document.createElement('button');
+        const image = document.createElement('canvas');
+        const text = document.createElement('span');
         const code = document.createElement('strong');
         const title = document.createElement('small');
         item.type = 'button';
         item.draggable = true;
         item.dataset.part = part.id;
         item.setAttribute('aria-pressed', String(selectedDevice === part));
-        code.textContent = part.label + ' · ' + part.modules + ' DIN';
+        code.textContent = partCode(part) + ' · ' + part.modules + ' DIN';
         title.textContent = partName(part) + (CabinetPlan.mounted(part, plan) ? '' : ' · ngoài ray');
-        item.append(code, title);
+        image.width = 72;
+        image.height = 72;
+        image.setAttribute('aria-hidden', 'true');
+        hardware(image.getContext('2d'), part, 0, 0, 72, 72);
+        text.append(code, title);
+        item.append(image, text);
         return item;
       }));
-      deviceSelect.replaceChildren(...model.devices.map(part => new Option(part.label + ' · ' + partName(part), part.id)));
+      deviceSelect.replaceChildren(...model.devices.map(part => new Option(partCode(part) + ' · ' + partName(part), part.id)));
       deviceSelect.value = selectedDevice?.id ?? '';
       byId('cabinetParkDevice').disabled = !selectedDevice || !CabinetPlan.mounted(selectedDevice, plan);
       byId('cabinetPlaceDevice').disabled = !selectedDevice || CabinetPlan.mounted(selectedDevice, plan);
+    }
+
+    function wireChoices() {
+      const links = wireDevice ? model.links.filter(link => link.from === wireDevice || link.to === wireDevice) : model.links;
+      if (!links.includes(selectedWire)) {
+        selectedWire = links.find(link => !CabinetPlan.connected(model, plan, link)) || links[0];
+        syncWire();
+      }
+      wireSelect.replaceChildren(...links.map(link => new Option(link.title + ' (' + link.cores.join(' · ') + ')', link.id)));
+      wireSelect.value = selectedWire?.id ?? '';
+      byId('cabinetAllLinks').hidden = !wireDevice;
     }
 
     function syncWire() {
@@ -217,22 +278,32 @@
       handle = null;
       terminals = [];
       const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      gradient.addColorStop(0, '#142d39');
-      gradient.addColorStop(1, '#102128');
+      gradient.addColorStop(0, '#edf4f1');
+      gradient.addColorStop(1, '#d5e3de');
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      box(0, 0, width, height, -depth * 0.38, 0, '#dce6e2', '#93aaa7', '#789093', '#49616a');
-      polygon(plane(10, 10, width - 20, height - 20, 1), '#b7cbc9', '#779496');
+      box(0, 0, width, height, -depth * 0.38, 0, '#a8bab7', '#d0dfda', '#778e8c', '#728984');
+      polygon(plane(10, 10, width - 20, height - 20, 1), '#f7faf9', '#b1c4bf');
+      if (isFlat) {
+        for (let y = 40; y < height - 25; y += 15) {
+          for (let x = 33; x < width - 31; x += 15) {
+            const dot = project(x, y, 2);
+            ctx.fillStyle = '#d6e4df';
+            ctx.fillRect(dot.x, dot.y, 1.6, 1.6);
+          }
+        }
+      }
       for (const x of [11, width - 31]) polygon(plane(x, 34, 20, height - 69, 4), '#79989b', '#536f75');
       for (let index = 0; index < model.layout.rails.length; index++) {
         const rail = model.layout.rails[index];
         const y = CabinetPlan.railY(index);
         box(CabinetPlan.railX, y + 13, model.layout.capacity * CabinetPlan.pitch, 19, 2, 10, '#cbd4d7', '#eff5f2', '#85959e');
-        label(CabinetPlan.labels[rail.group], CabinetPlan.railX, y - 10, 2, '#18353d', 10);
+        label(CabinetPlan.labels[rail.group], CabinetPlan.railX, y - 22, 2, '#2b514b', 11);
       }
 
       for (const link of model.links) {
         const selected = mode === 'wires' && link === selectedWire;
+        if (mode === 'devices') continue;
         if (mode === 'wires' && highlight && !selected && link.cores[0] !== 'PE') continue;
         const route = CabinetPlan.wire(model, plan, link);
         const active = simulation?.live.has(link.id);
@@ -254,30 +325,44 @@
         const { x, y, w, h } = CabinetPlan.bounds(model, part, plan);
         const isAts = part.id === 'atsSwitch-0';
         const z = isAts ? 67 : 42;
-        const face = box(x, y, w, h, 10, z, isAts ? '#233951' : '#f0f5f4', '#d4e0e0', '#8c9faa',
-          mode === 'devices' && part === selectedDevice ? '#ffad52' : '#243f4b');
-        faces.push({ face, part, z });
-        const color = deviceColors[part.group];
-        if (part.id === 'atsSignal-0') {
-          ['I', '0', 'II'].forEach((pole, i) => {
-            const light = project(x + w * (0.18 + i * .3), y + 20, z + 1);
-            ctx.beginPath();
-            ctx.arc(light.x, light.y, 4, 0, Math.PI * 2);
-            ctx.fillStyle = position === pole ? ['#e64b44', '#ffd357', '#57d58a'][i] : '#a4b3b2';
-            ctx.fill();
-          });
-        } else {
-          polygon(plane(x + 3, y + 5, Math.max(3, w - 6), 9, z + 1), color);
-          if (part.modules >= 2) label(isAts ? 'ATS · ' + position : part.label, x + 3, y + 26, z + 1,
-            isAts ? '#ffffff' : '#17313e', part.modules >= 4 ? 11 : 8);
+        const face = plane(x - 3, y - 19, w + 6, h + 37, z);
+        const selected = part === selectedDevice && mode === 'devices';
+        if (!isFlat) box(x, y - 7, w, h + 14, 10, z, '#c9d4d2', '#d4e0e0', '#8c9faa', '#778e8c');
+        if (selected) polygon(face, '#e8f5ee', '#207858');
+        const [origin, right, , bottom] = face;
+        ctx.save();
+        ctx.transform(right.x - origin.x, right.y - origin.y, bottom.x - origin.x, bottom.y - origin.y, origin.x, origin.y);
+        if (!hardware(ctx, part, .03, .01, .94, .98, (w + 6) / (h + 37))) {
+          ctx.fillStyle = deviceColors[part.group];
+          ctx.fillRect(.12, .12, .76, .76);
         }
-        for (const shift of [.25, .75]) {
-          const port = project(x + w * shift, y + h - 4, z + 1);
+        ctx.restore();
+        faces.push({ face, part, z });
+        const breaker = breakerControls[part.id];
+        if (mode === 'sim' && breaker) {
+          const on = byId(simulationInputs[breaker]).checked;
+          label(on ? 'ON' : 'OFF', x + 5, y + 13, z + 1, on ? '#086642' : '#a22624', 12);
+        }
+        if (part.label === 'HL-ATS' && mode === 'sim') {
+          const index = ['I', '0', 'II'].indexOf(position);
+          const point = project(x + w * (.27 + index * .23), y + h * .48, z + 1);
           ctx.beginPath();
-          ctx.arc(port.x, port.y, 2, 0, Math.PI * 2);
-          ctx.fillStyle = '#53666d';
+          ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = ['#ff665d', '#ffca41', '#46e896'][index];
           ctx.fill();
         }
+        const name = isAts ? 'ATS · ' + position : partCode(part);
+        const text = project(x + w / 2, y + h + 10, z + 1);
+        ctx.textAlign = 'center';
+        ctx.font = '750 11px system-ui';
+        ctx.textBaseline = 'middle';
+        const tagWidth = ctx.measureText(name).width + 9;
+        ctx.fillStyle = selected ? '#1f6a51' : '#e9f2ef';
+        ctx.fillRect(text.x - tagWidth / 2, text.y - 8, tagWidth, 16);
+        ctx.fillStyle = selected ? '#fff' : '#254742';
+        ctx.fillText(name, text.x, text.y);
+        ctx.textAlign = 'start';
+
       }
 
       for (const point of Object.values(model.virtual)) {
@@ -286,7 +371,7 @@
       }
       if (handle) {
         ctx.beginPath();
-        ctx.arc(handle.x, handle.y, 8, 0, Math.PI * 2);
+        ctx.arc(handle.x, handle.y, portRadius() * .58, 0, Math.PI * 2);
         ctx.fillStyle = '#fabb64';
         ctx.fill();
         ctx.strokeStyle = '#243f4b';
@@ -300,16 +385,21 @@
       }
       terminals.forEach((terminal, index) => {
         ctx.beginPath();
-        ctx.arc(terminal.x, terminal.y, 8, 0, 2 * Math.PI);
-        ctx.fillStyle = wireStart === index ? '#ffc471' : '#f3ffff';
+        ctx.arc(terminal.x, terminal.y, portRadius(), 0, 2 * Math.PI);
+        ctx.fillStyle = wireStart === index ? '#ffc471' : '#146953';
         ctx.fill();
         ctx.strokeStyle = '#12435a';
         ctx.stroke();
-        ctx.fillStyle = '#14363f';
-        ctx.font = '700 10px system-ui';
+        ctx.fillStyle = wireStart === index ? '#14363f' : '#ffffff';
+        ctx.font = '800 ' + Math.round(portRadius()) + 'px system-ui';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(index + 1), terminal.x - 3, terminal.y);
+        ctx.textAlign = 'center';
+        ctx.fillText(String(index + 1), terminal.x, terminal.y);
+        ctx.textAlign = 'start';
       });
+      byId('cabinetViewControls').querySelectorAll('[data-view=left], [data-view=right]').forEach(button => { button.hidden = isFlat; });
+      byId('cabinetViewControls').querySelector('[data-view=flat]').setAttribute('aria-pressed', String(isFlat));
+      byId('cabinetViewControls').querySelector('[data-view=home]').setAttribute('aria-pressed', String(!isFlat));
       canvas.classList.toggle('wiring', mode === 'wires');
       byId('cabinetDeviceControls').hidden = mode !== 'devices';
       byId('cabinetWireControls').hidden = mode !== 'wires';
@@ -391,8 +481,17 @@
       commit();
     }
 
+    function portRadius() {
+      return cap(15 * canvas.width / (canvas.clientWidth || canvas.width), 14, 34);
+    }
+
     function terminalAt(point) {
-      return terminals.findIndex(terminal => Math.hypot(terminal.x - point.x, terminal.y - point.y) < 18);
+      let nearest = -1, best = portRadius() + 8;
+      terminals.forEach((terminal, index) => {
+        const distance = Math.hypot(terminal.x - point.x, terminal.y - point.y);
+        if (distance < best) { nearest = index; best = distance; }
+      });
+      return nearest;
     }
 
     function hit(face, point) {
@@ -418,10 +517,21 @@
         return;
       }
       const found = faces.findLast(item => hit(item.face, p));
+      if (found && mode === 'wires') {
+        wireDevice = found.part.id;
+        const linked = model.links.some(link => link.from === wireDevice || link.to === wireDevice);
+        if (!linked) {
+          wireDevice = null;
+          status.textContent = 'Thiết bị này chưa có tuyến dây trong phương án.';
+          return;
+        }
+        wireChoices();
+        status.textContent = 'Chọn tuyến của ' + partName(found.part) + ', rồi chạm hoặc kéo giữa hai cổng.';
+        draw();
+        return;
+      }
       if (found && mode === 'sim') {
-        const control = {
-          'acBreaker-0': 'gridBreaker', 'atsGrid-0': 'normalBreaker', 'atsEps-0': 'backupBreaker', 'atsLoad-0': 'loadBreaker'
-        }[found.part.id];
+        const control = breakerControls[found.part.id];
         if (control) {
           const input = byId(simulationInputs[control]);
           input.checked = !input.checked;
@@ -437,9 +547,9 @@
         const box = CabinetPlan.bounds(model, found.part, plan);
         drag = { type: 'device', z: found.z, box, start: unproject(p, found.z) };
         draw();
-      } else if (handle && Math.hypot(handle.x - p.x, handle.y - p.y) < 19) {
+      } else if (handle && Math.hypot(handle.x - p.x, handle.y - p.y) < portRadius() + 8) {
         drag = { type: 'wire', z: 18 };
-      } else drag = { type: 'view', p, yaw, pitch };
+      } else drag = { type: 'view', p, yaw, pitch, panX, panY };
       drag.id = event.pointerId;
       canvas.setPointerCapture(drag.id);
       canvas.classList.add('dragging');
@@ -448,7 +558,10 @@
       if (!drag || event.pointerId !== drag.id) return;
       const p = pointer(event);
       if (drag.type === 'terminal') { wirePointer = p; draw(); return; }
-      if (drag.type === 'view') {
+      if (drag.type === 'view' && isFlat) {
+        panX = cap(drag.panX + p.x - drag.p.x, -canvas.width / 2, canvas.width / 2);
+        panY = cap(drag.panY + p.y - drag.p.y, -canvas.height / 2, canvas.height / 2);
+      } else if (drag.type === 'view') {
         yaw = cap(drag.yaw + (p.x - drag.p.x) / 260, -.95, .95);
         pitch = cap(drag.pitch + (p.y - drag.p.y) / 280, -.58, .58);
       } else {
@@ -539,6 +652,7 @@
       syncWire();
       draw();
     };
+    byId('cabinetAllLinks').onclick = () => { wireDevice = null; wireChoices(); draw(); };
     byId('cabinetConnectWire').onclick = () => changeConnection(true);
     byId('cabinetDisconnectWire').onclick = () => changeConnection(false);
     byId('cabinetUnwire').onclick = () => {
@@ -557,7 +671,7 @@
       byId('cabinetDeviceMode').setAttribute('aria-pressed', String(next === 'devices'));
       byId('cabinetWireMode').setAttribute('aria-pressed', String(next === 'wires'));
       status.textContent = {
-        wires: 'Chọn tuyến, kéo giữa hai cổng để nối hoặc kéo điểm vàng để đổi hướng dây.',
+        wires: 'Chạm ảnh thiết bị để tìm tuyến; kéo giữa hai cổng để nối hoặc kéo điểm vàng để đổi hướng dây.',
         devices: 'Kéo linh kiện từ thư viện hoặc chọn linh kiện rồi chạm vào ray.',
         sim: 'Bật tắt nguồn, CB hoặc đổi vị trí ATS để quan sát tải và vùng có điện.'
       }[next];
@@ -587,8 +701,8 @@
       const el = event.target.closest('[data-view]');
       if (!el) return;
       switch (el.dataset.view) {
-        case 'flat': yaw = 0; pitch = 0; zoom = 1; break;
-        case 'home': yaw = -.25; pitch = -.13; zoom = 1; break;
+        case 'flat': isFlat = true; yaw = pitch = panX = panY = 0; zoom = 1; break;
+        case 'home': isFlat = false; yaw = -.25; pitch = -.13; panX = panY = 0; zoom = 1; break;
         case 'left': yaw = cap(yaw - .19, -.95, .95); break;
         case 'right': yaw = cap(yaw + .19, -.95, .95); break;
         case 'zoomIn': zoom = cap(zoom * 1.16, .65, 2.25); break;
@@ -621,6 +735,7 @@
       simulate();
     };
 
+    wireChoices();
     syncWire();
     library();
     refreshSimulation();

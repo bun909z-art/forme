@@ -161,6 +161,7 @@
     });
     $('cabinetSendStatus').textContent = '';
     $('cabinetResults').hidden = false;
+    $('cabinetEditorLink').hidden = false;
   }
 
   async function calculate() {
@@ -195,6 +196,7 @@
     $('cabinetCalculate').disabled = false;
     $('cabinetInputStatus').textContent = 'Đã thay đổi thông số. Tính lại để cập nhật phương án.';
     $('cabinetResults').hidden = true;
+    $('cabinetEditorLink').hidden = true;
     current = null;
   });
   form.addEventListener('invalid', event => { event.target.closest('details').open = true; }, true);
@@ -259,6 +261,7 @@
     enabled = config.cabinetEnabled !== false;
     $('cabinetNotice').hidden = enabled;
     $('cabinetWorkspace').hidden = !enabled || !sample;
+    $('cabinetEditorLink').hidden = !enabled || $('cabinetResults').hidden;
     if (!enabled) $('cabinetNotice').textContent = 'Công cụ thiết kế tủ điện đang tạm đóng.';
     else if (!sample) load();
   }, () => { if (!sample) load(); });
