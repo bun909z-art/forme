@@ -24,7 +24,9 @@ npm start
 
 Trong admin, **Tính Pin Lưu Trữ** chứa bố cục, thông số, biểu giá và hồ sơ báo giá. **Demo 3D** chứa công tắc bật hoặc tắt trang mô phỏng.
 
-Trong **Demo 3D**, bấm **Thêm / sửa mẫu biến tần** để nhập model riêng cho nhóm 1 hoặc nhóm 2. Có thể nhập tay, tải PDF hoặc TXT, hoặc dán bảng thông số. Khi tài liệu có nhiều model, chọn đúng model và đối chiếu các ô tự điền trước khi lưu. PDF được đọc trên trình duyệt. Với PDF scan, dùng bản đã OCR hoặc nhập tay. Mẫu riêng được lưu trên trình duyệt và đi kèm tệp JSON của dự án sử dụng mẫu.
+Trong **Demo 3D**, điền trực tiếp tên, công suất và số pha của biến tần chính, tên và công suất mỗi tấm pin, cùng tổng dung lượng pin lưu trữ. Nhập 0 kWh cho hệ thống không dùng pin lưu trữ. Kích thước tấm pin được dùng để xếp tấm trên mái. Voc, Vmp, Isc và Imp có thể lưu cùng dự án để nhập vào tủ điện.
+
+Bấm **Thông số biến tần và nhập datasheet** để lưu thông số chi tiết. Có thể nhập tay, tải PDF hoặc TXT, hoặc dán bảng thông số. Khi tài liệu có nhiều model, chọn đúng model và đối chiếu các ô tự điền trước khi lưu. PDF được đọc trên trình duyệt. Với PDF scan, dùng bản đã OCR hoặc nhập tay. Mẫu riêng được lưu trên trình duyệt và đi kèm tệp JSON của dự án sử dụng mẫu.
 
 ## Thiết Kế Tủ Điện Solar
 

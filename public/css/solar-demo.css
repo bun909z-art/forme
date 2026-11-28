@@ -29,6 +29,9 @@
 .demo-config .demo-inline-check input { width: 18px; min-height: 18px; margin: 0; flex: none; }
 .demo-config :invalid { border-color: #bd402a; }
 .demo-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.demo-equipment-inputs { display: grid; gap: 9px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line, #dce4e0); }
+.demo-config .demo-equipment-details > summary { font-size: .9rem; }
+.demo-equipment-details[open] > summary { margin-bottom: 9px; }
 .demo-muted { color: var(--ink-2); font-size: .875rem; }
 .demo-equipment { margin: 0; }
 .demo-equipment:empty { display: none; }

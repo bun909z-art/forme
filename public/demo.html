@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d1d1a" id="metaTheme">
 <link rel="icon" type="image/png" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-demo.css?v=3">
+<link rel="stylesheet" href="/css/solar-demo.css?v=4">
 </head>
 <body>
 <header class="topbar">
@@ -65,17 +65,40 @@
       <form id="demoConfig">
         <fieldset>
           <legend>Thiết bị</legend>
-          <label>Tấm pin mặt trời<select id="demoPanel"></select></label>
-          <label>Số string muốn chia<input id="demoStringCount" type="number" min="1" max="120" step="1" value="2" required></label>
-          <button type="button" class="demo-button" id="demoEditInverter">Thêm / sửa mẫu biến tần</button>
-          <label>Biến tần nhóm 1<select id="demoInverter"></select></label>
-          <label>Số biến tần nhóm 1<input id="demoInverterCount" type="number" min="1" max="8" step="1" value="1" required></label>
-          <label>Biến tần nhóm 2 (song song)<select id="demoInverterAux"></select></label>
-          <label id="demoInverterAuxFields" hidden>Số biến tần nhóm 2<input id="demoInverterCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
-          <label>Pin lưu trữ nhóm 1<select id="demoBattery"><option value="">Không dùng pin</option></select></label>
-          <label id="demoBatteryFields">Số bộ pin nhóm 1<input id="demoBatteryCount" type="number" min="1" max="8" step="1" value="1" required></label>
-          <label>Pin lưu trữ nhóm 2 (song song)<select id="demoBatteryAux"></select></label>
-          <label id="demoBatteryAuxFields" hidden>Số bộ pin nhóm 2<input id="demoBatteryCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
+          <div class="demo-equipment-inputs">
+            <label>Tấm pin mặt trời <input id="demoPanelName" maxlength="100" value="Jinko Tiger Neo N-Type 580Wp (2 mặt kính)" required></label>
+            <div class="demo-fields">
+              <label>Công suất mỗi tấm (Wp)<input id="demoPanelWp" type="number" min="20" max="1000" step="any" value="580" required></label>
+              <label>Số string muốn chia<input id="demoStringCount" type="number" min="1" max="120" step="1" value="2" required></label>
+            </div>
+            <details class="demo-equipment-details">
+              <summary>Kích thước và thông số tấm pin</summary>
+              <div class="demo-fields">
+                <label>Chiều dài (mm)<input id="demoPanelLength" type="number" min="400" max="4000" step="1" value="2278" required></label>
+                <label>Chiều rộng (mm)<input id="demoPanelWidth" type="number" min="400" max="4000" step="1" value="1134" required></label>
+                <label>Voc (V)<input id="demoPanelVoc" type="number" min="5" max="150" step="any"></label>
+                <label>Vmp (V)<input id="demoPanelVmp" type="number" min="5" max="150" step="any"></label>
+                <label>Isc (A)<input id="demoPanelIsc" type="number" min="1" max="40" step="any"></label>
+                <label>Imp (A)<input id="demoPanelImp" type="number" min="1" max="40" step="any"></label>
+              </div>
+            </details>
+          </div>
+          <div class="demo-equipment-inputs">
+            <input id="demoInverter" type="hidden" value="inv-deye-5k">
+            <label>Biến tần chính <input id="demoInverterName" maxlength="140" value="Deye Hybrid 5kW 1 Pha (SUN-5K-SG03LP1-EU)" required></label>
+            <div class="demo-fields">
+              <label>Công suất AC (kW)<input id="demoInverterPower" type="number" min="0.1" max="200" step="any" value="5" required></label>
+              <label>Số pha<select id="demoInverterPhase"><option value="0">Chưa xác định</option><option value="1" selected>Một pha</option><option value="3">Ba pha</option></select></label>
+            </div>
+            <label>Số biến tần chính<input id="demoInverterCount" type="number" min="1" max="8" step="1" value="1" required></label>
+            <button type="button" class="demo-button" id="demoEditInverter">Thông số biến tần và nhập datasheet</button>
+            <details class="demo-equipment-details" id="demoAuxSettings">
+              <summary>Biến tần bổ sung</summary>
+              <label>Model biến tần bổ sung<select id="demoInverterAux"></select></label>
+              <label id="demoInverterAuxFields" hidden>Số biến tần bổ sung<input id="demoInverterCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
+            </details>
+          </div>
+          <label>Dung lượng pin lưu trữ (kWh)<input id="demoBatteryKwh" type="number" min="0" max="1000" step="any" value="5.12" required><small>Nhập 0 nếu hệ thống không dùng pin lưu trữ.</small></label>
           <label id="demoInitialSocField">Mức pin đầu ngày (%)<input id="demoInitialSoc" type="number" min="10" max="100" step="1" value="20" required></label>
         </fieldset>
 
@@ -270,7 +293,7 @@
     </div>
     <div class="demo-project-fields demo-inverter-top">
       <label>Mẫu muốn sửa <select id="demoCustomInverterList"></select></label>
-      <label>Dùng cho <select id="demoInverterTarget"><option value="demoInverter">Nhóm 1</option><option value="demoInverterAux">Nhóm 2</option></select></label>
+      <label>Dùng cho <select id="demoInverterTarget"><option value="demoInverter">Biến tần chính</option><option value="demoInverterAux">Biến tần bổ sung</option></select></label>
     </div>
     <section class="demo-datasheet" aria-label="Nhập datasheet biến tần">
       <label>Tải datasheet PDF hoặc TXT
@@ -322,15 +345,15 @@
 <script src="/js/site-theme.js?v=38"></script>
 <script src="/js/site-contact.js"></script>
 <script src="/js/live-updates.js?v=2"></script>
-<script src="/js/solar-model.js?v=2"></script>
+<script src="/js/solar-model.js?v=3"></script>
 <script src="/js/solar-roof.js"></script>
 <script src="/js/solar-roof-planner.js?v=2"></script>
 <script src="/js/solar-scene.js"></script>
 <script src="/js/solar-inverters.js"></script>
-<script src="/js/solar-project.js?v=2"></script>
-<script src="/js/solar-demo.js?v=4"></script>
+<script src="/js/solar-project.js?v=3"></script>
+<script src="/js/solar-demo.js?v=5"></script>
 <script src="/js/solar-demo-projects.js"></script>
 <script src="/js/inverter-datasheet.js"></script>
-<script src="/js/solar-demo-inverters.js"></script>
+<script src="/js/solar-demo-inverters.js?v=2"></script>
 </body>
 </html>

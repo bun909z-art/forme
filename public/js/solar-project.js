@@ -10,6 +10,19 @@
   const number = (value, min, max) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
   const title = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
   const label = index => 'BT ' + (index + 1);
+  function panelSpecs(value) {
+    if (!object(value)) throw new TypeError('Thông số tấm pin không hợp lệ.');
+    const clean = {};
+    for (const [key, min, max] of [['voc', 5, 150], ['vmp', 5, 150], ['isc', 1, 40], ['imp', 1, 40]]) {
+      if (value[key] === undefined) continue;
+      if (!number(value[key], min, max)) throw new TypeError('Kiểm tra giá trị ' + key + ' của tấm pin.');
+      clean[key] = value[key];
+    }
+    if (clean.vmp >= clean.voc || clean.imp >= clean.isc) {
+      throw new TypeError('Vmp phải nhỏ hơn Voc và Imp phải nhỏ hơn Isc khi nhập cả hai giá trị tương ứng.');
+    }
+    return clean;
+  }
 
   function profile(value) {
     if (!object(value) || !title(value.project, 100) || !title(value.inverter, 140) || !title(value.panel, 140) ||
@@ -25,6 +38,7 @@
       project: title(value.project, 100), inverter: title(value.inverter, 140), panel: title(value.panel, 140),
       index: value.index, phase: value.phase, acKw: value.acKw, panelWp: value.panelWp, strings: [...value.strings],
       batteryKwh: value.batteryKwh, hour: value.hour ?? 12, pvHours: [...value.pvHours],
+      ...(value.panelSpecs ? { panelSpecs: panelSpecs(value.panelSpecs) } : {}),
       ...(value.technical ? { technical: Inverters.spec(value.technical) } : {})
     };
   }
@@ -42,7 +56,8 @@
     const items = Object.entries(raw.design.fields);
     if (items.length > 130) throw new TypeError('Dữ liệu cấu hình mái vượt giới hạn.');
     for (const [key, value] of items) {
-      if (!/^demo[A-Za-z0-9]+$/.test(key) || (typeof value !== 'boolean' && (typeof value !== 'string' || value.length > 100))) {
+      const maxLength = key === 'demoInverterName' ? 140 : 100;
+      if (!/^demo[A-Za-z0-9]+$/.test(key) || (typeof value !== 'boolean' && (typeof value !== 'string' || value.length > maxLength))) {
         throw new TypeError('Dữ liệu mô phỏng không hợp lệ.');
       }
       fields[key] = value;
@@ -106,5 +121,5 @@
     return validate(value);
   }
 
-  return { validate, profile, list, save, download, fromFile, label };
+  return { validate, profile, list, save, download, fromFile, label, panelSpecs };
 });

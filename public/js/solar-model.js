@@ -98,7 +98,7 @@
     const loads = hourlyLoads(config, inverterKw);
     const capacity = config.batteryGroups
       ? config.batteryGroups.reduce((sum, group) => sum + group.kwh * group.count, 0)
-      : config.batteryKwh * config.batteryCount;
+      : config.batteryKwh * (config.batteryCount ?? 1);
     const reserve = capacity * 0.1;
     const storagePower = Math.min(inverterKw, capacity * 0.5);
     const storageEfficiency = 0.95;

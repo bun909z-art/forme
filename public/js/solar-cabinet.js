@@ -264,6 +264,7 @@
     if (controls.battery.checked && technical.chargeAmps && technical.dischargeAmps) {
       controls.batAmps.value = Math.max(technical.chargeAmps, technical.dischargeAmps);
     }
+    for (const [key, value] of Object.entries(selected.panelSpecs || {})) controls[key].value = value;
     syncOptionalFields();
     form.dispatchEvent(new Event('input'));
     $('cabinetProjectStatus').textContent = 'Đã nhập ' + record.name + ' · ' + selected.inverter + ' · ' +

@@ -104,10 +104,11 @@
   }
 
   $('demoEditInverter').onclick = () => {
-    const selected = DemoInverterCatalog.list().find(item => item.id === $('demoInverter').value);
-    refresh(selected?.id);
+    const selected = DemoInverterCatalog.main();
+    refresh(selected.id.startsWith('custom-') ? selected.id : '');
     fill(selected);
     resetAnalysis();
+    $('demoInverterTarget').value = 'demoInverter';
     status.textContent = '';
     dialog.showModal();
   };

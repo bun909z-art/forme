@@ -76,10 +76,14 @@ test('keeps a custom inverter and its technical details in a portable project', 
     type: 'maisonsolar-demo', version: 1, id: 'project-123', name: 'Dự án thử', savedAt: '2026-11-01T04:00:00Z',
     design: { version: 1, fields: { demoInverter: model.id }, mainPanels: [], annexPanels: [], customInverters: [model] },
     inverters: [{ inverter: model.name, acKw: 5, phase: 1, panel: 'PV test', panelWp: 550, strings: [8, 8],
-      batteryKwh: 0, pvHours: Array(24).fill(0), technical: model.technical }]
+      batteryKwh: 12.8, pvHours: Array(24).fill(0), technical: model.technical,
+      panelSpecs: { voc: 52, vmp: 43, isc: 15, imp: 14 } }]
   });
   assert.deepEqual(record.design.customInverters, [model]);
   assert.deepEqual(record.inverters[0].technical, model.technical);
+  assert.equal(record.inverters[0].batteryKwh, 12.8);
+  assert.deepEqual(record.inverters[0].panelSpecs, { voc: 52, vmp: 43, isc: 15, imp: 14 });
+  assert.throws(() => Projects.panelSpecs({ voc: 44, vmp: 49 }), /Vmp phải nhỏ hơn Voc/);
   const legacy = { ...record, design: { ...record.design, customInverters: undefined },
     inverters: record.inverters.map(bank => ({ ...bank, technical: undefined })) };
   assert.equal(Projects.validate(legacy).design.customInverters, undefined);
