@@ -186,3 +186,38 @@ test('a catalog variant can be placed twice and is counted once with quantity tw
   });
   assert.deepEqual(planApi.accessories(model, plan), [{ name: 'MCB 2 cực', group: 'GRID AC', modules: 2, quantity: 2 }]);
 });
+
+test('manual wires can connect catalog devices to any logical port with independently positioned bends', () => {
+  const api = require('../public/js/cabinet-plan');
+  const model = api.create(run({ phase: 3, voltage: 400 }));
+  const raw = {
+    devices: { 'catalog-mccb3-1': { x: 346, y: 454 } },
+    wires: {},
+    manualWires: [{
+      id: 'm1', from: 'catalog-mccb3-1:IN3', to: 'atsSwitch-0:OUT4', color: 'N',
+      points: [{ x: 430, y: 430 }, { x: 180, y: 430 }]
+    }]
+  };
+  const layout = api.sanitize(model, raw);
+  assert.deepEqual(layout, raw);
+  const ports = new Map(api.ports(model, layout).map(port => [port.key, port]));
+  const route = api.manualPath(layout.manualWires[0], ports);
+  assert.equal(route[0].device, 'catalog-mccb3-1');
+  assert.equal(route[3].device, 'atsSwitch-0');
+  assert.deepEqual(route.slice(1, 3), raw.manualWires[0].points);
+  const removedPart = api.sanitize(model, { ...layout, devices: {} });
+  assert.equal(removedPart.manualWires.length, 1);
+  assert.deepEqual(api.manualPath(removedPart.manualWires[0], new Map(api.ports(model, removedPart).map(port => [port.key, port]))), []);
+});
+
+test('manual wires reject nonexistent ports, duplicate identifiers and bends outside the cabinet', () => {
+  const api = require('../public/js/cabinet-plan');
+  const model = api.create(run());
+  const previous = api.sanitize(model);
+  const valid = { id: 'm1', from: 'evn:0', to: 'load:1', color: 'L', points: [] };
+  const parse = manualWires => api.sanitize(model, { ...previous, manualWires });
+  assert.equal(parse([valid]).manualWires.length, 1);
+  assert.throws(() => parse([{ ...valid, to: 'load:3' }]), /không hợp lệ/);
+  assert.throws(() => parse([valid, valid]), /không hợp lệ/);
+  assert.throws(() => parse([{ ...valid, points: [{ x: -2, y: 90 }] }]), /ngoài mặt tủ/);
+});

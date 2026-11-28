@@ -7,7 +7,7 @@
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css?v=5">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=6">
 </head>
 <body>
 <header class="topbar">
@@ -58,7 +58,8 @@
         <div class="cabinet-editor-bar" role="group" aria-label="Chế độ chỉnh sửa">
           <button type="button" class="cabinet-chip" id="cabinetDeviceMode" aria-pressed="true">Bố trí thiết bị</button>
           <button type="button" class="cabinet-chip" id="cabinetRailMode" aria-pressed="false">Chỉnh ray DIN</button>
-          <button type="button" class="cabinet-chip" id="cabinetWireMode" aria-pressed="false">Đi dây</button>
+          <button type="button" class="cabinet-chip" id="cabinetFreeMode" aria-pressed="false">Đi dây tự do</button>
+          <button type="button" class="cabinet-chip" id="cabinetWireMode" aria-pressed="false">Dây theo phương án</button>
           <button type="button" class="cabinet-chip" id="cabinetSimMode" aria-pressed="false">Mô phỏng</button>
           <button type="button" class="cabinet-chip" id="cabinetUndo" disabled>Hoàn tác</button>
           <button type="button" class="cabinet-chip" id="cabinetRedo" disabled>Làm lại</button>
@@ -98,6 +99,24 @@
           <button type="button" class="cabinet-chip" id="cabinetUnwire">Tháo mọi dây</button>
           <label class="cabinet-show-wires"><input type="checkbox" id="cabinetShowAll"> Hiện mọi tuyến</label>
         </div>
+        <section class="cabinet-manual" id="cabinetManualControls" aria-label="Đi dây tự do" hidden>
+          <div class="cabinet-manual-fields">
+            <label>Đầu đi<select id="cabinetManualFrom"></select></label>
+            <label>Đầu đến<select id="cabinetManualTo"></select></label>
+            <label>Màu dây<select id="cabinetManualColor"></select></label>
+          </div>
+          <div class="cabinet-editor-bar">
+            <button type="button" class="cabinet-chip" id="cabinetManualConnect">Nối hai đầu</button>
+            <button type="button" class="cabinet-chip" id="cabinetManualCancel">Hủy dây đang vẽ</button>
+            <label class="cabinet-show-wires"><input type="checkbox" id="cabinetManualShowTemplate"> Hiện dây phương án</label>
+          </div>
+          <div class="cabinet-editor-select">
+            <label for="cabinetManualWire">Dây đã vẽ</label><select id="cabinetManualWire"></select>
+            <button type="button" class="cabinet-chip" id="cabinetManualBend" aria-pressed="false">Chèn điểm uốn</button>
+            <button type="button" class="cabinet-chip" id="cabinetManualDelete">Xóa dây</button>
+          </div>
+          <p class="cabinet-muted">Dây tự do được lưu vào bố trí và bản DXF. Chế độ mô phỏng dùng các tuyến tính toán.</p>
+        </section>
         <div class="cabinet-simulator" id="cabinetSimControls" hidden>
           <fieldset><legend>Nguồn giả lập</legend>
             <label><input type="checkbox" id="cabinetSimEvn" checked> EVN</label>
@@ -197,10 +216,11 @@
 </main>
 <script src="/js/site-theme.js?v=38"></script>
 <script src="/js/live-updates.js?v=2"></script>
-<script src="/js/cabinet-plan.js?v=3"></script>
+<script src="/js/cabinet-plan.js?v=4"></script>
 <script src="/js/cabinet-sim.js"></script>
-<script src="/js/cabinet-drawing.js?v=4"></script>
-<script src="/js/cabinet-3d.js?v=4"></script>
+<script src="/js/cabinet-drawing.js?v=5"></script>
+<script src="/js/cabinet-free-wiring.js"></script>
+<script src="/js/cabinet-3d.js?v=5"></script>
 <script src="/js/solar-cabinet.js?v=5"></script>
 </body>
 </html>

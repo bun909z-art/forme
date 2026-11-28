@@ -12,6 +12,14 @@
   const labels = {
     'PV DC': 'PV DC', 'GRID AC': 'AC hòa lưới', 'ATS AC': 'ATS và tải', 'BAT DC': 'Pin DC', PE: 'Tiếp địa', 'DU PHONG': 'Dự phòng'
   };
+  const manualColors = {
+    L: ['Pha / đỏ', '#b02d3c'], B: ['Pha / vàng', '#c38a10'], C: ['Pha / tím', '#7043a4'],
+    N: ['Trung tính / xanh dương', '#286cae'], PE: ['Tiếp địa / xanh lục', '#287543'],
+    POS: ['DC+ / cam', '#d56928'], NEG: ['DC− / đen', '#343441'], SIG: ['Tín hiệu / xanh ngọc', '#157c83']
+  };
+  const maxManualWires = 80;
+  const maxBends = 12;
+
   const colors = {
     L: '#ab332e', A: '#ab332e', B: '#c58d13', C: '#663aa2', N: '#3272b4',
     '+': '#dc4d2c', '-': '#514557', PE: '#338549', SIG: '#267a77'
@@ -97,7 +105,7 @@
     }
     connect('bat-source', 'Pin → bảo vệ DC', 'battery', 'batteryFuse-0', ['+', '-']);
     connect('bat-inverter', 'Bảo vệ pin → inverter', 'batteryFuse-0', 'inverter', ['+', '-']);
-    return { layout, devices, links, virtual };
+    return { layout, devices, links, virtual, phase: input.phase };
   }
 
   function railBounds(model, index, plan = {}) {
@@ -218,7 +226,68 @@
       }
       result.wires[id] = { x: point.x, y: point.y };
     }
+    if (value.manualWires !== undefined) {
+      if (!Array.isArray(value.manualWires) || value.manualWires.length > maxManualWires) {
+        throw new TypeError('Vượt số tuyến dây tự do cho phép.');
+      }
+      const keys = new Set(ports(model, result, true).map(port => port.key));
+      const ids = new Set();
+      const wires = value.manualWires.map(wire => {
+        if (!object(wire) || typeof wire.id !== 'string' || !/^m[1-9][0-9]{0,2}$/.test(wire.id) || ids.has(wire.id) ||
+            !keys.has(wire.from) || !keys.has(wire.to) || wire.from === wire.to ||
+            typeof wire.color !== 'string' || !Object.hasOwn(manualColors, wire.color) ||
+            !Array.isArray(wire.points) || wire.points.length > maxBends) {
+          throw new TypeError('Tuyến dây tự do không hợp lệ.');
+        }
+        ids.add(wire.id);
+        const points = wire.points.map(point => {
+          if (!object(point) || !finitePoint(point) || point.x < 10 || point.x > model.layout.width - 10 ||
+              point.y < 10 || point.y > model.layout.height - 10) throw new TypeError('Điểm uốn nằm ngoài mặt tủ.');
+          return { x: point.x, y: point.y };
+        });
+        return { id: wire.id, from: wire.from, to: wire.to, color: wire.color, points };
+      });
+      if (wires.length) result.manualWires = wires;
+    }
     return result;
+  }
+
+  function ports(model, plan, includeUnplaced = false) {
+    const points = [];
+    for (const [id, position] of Object.entries(model.virtual)) {
+      const pv = id === 'array' || id === 'inverter' || id === 'battery';
+      const names = id === 'earth' ? ['PE'] : pv ? ['+', '−'] : model.phase === 3 ? ['A', 'B', 'C', 'N'] : ['L', 'N'];
+      names.forEach((name, index) => {
+        const x = position.x + (index - (names.length - 1) / 2) * 13;
+        points.push({ key: id + ':' + index, label: position.label + ' · ' + name, device: id, x,
+          y: position.y < 30 ? position.y + 14 : position.y - 14 });
+      });
+    }
+    for (const part of model.devices) {
+      const active = mounted(part, plan);
+      if (!active && !includeUnplaced) continue;
+      const box = active ? bounds(model, part, plan) : { x: 0, y: 0, w: 1, h: 1 };
+      const poles = Number(part.label.match(/(\d)P$/)?.[1]) ||
+        (part.group === 'PE' ? 3 : part.modules === 1 ? 1 : part.group === 'PV DC' || part.group === 'BAT DC' ? 2 :
+          part.group === 'ATS AC' || part.group === 'GRID AC' ? model.phase + 1 : 2);
+      const rows = part.label === 'ATS'
+        ? [['I', 0, 0, .5], ['II', 0, .5, 1], ['OUT', 1, 0, 1]]
+        : part.group === 'PE' ? [['PE', 1, 0, 1]] : [['IN', 0, 0, 1], ['OUT', 1, 0, 1]];
+      for (const [side, edge, start, end] of rows) {
+        for (let index = 0; index < poles; index++) {
+          const n = index + 1;
+          const label = part.label + ' · ' + (part.name || part.id) + ' · ' + side + n;
+          points.push({ key: part.id + ':' + side + n, label, short: side + n, device: part.id,
+            x: box.x + box.w * (start + (end - start) * n / (poles + 1)), y: box.y + box.h * edge });
+        }
+      }
+    }
+    return points;
+  }
+
+  function manualPath(wire, points) {
+    const from = points.get(wire.from), to = points.get(wire.to);
+    return from && to ? [from, ...wire.points, to] : [];
   }
 
   function endpoints(model, plan, link) {
@@ -250,5 +319,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, connected, bounds, wire, endpoints, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxManualWires, labels, colors, pitch, railX, railY };
 });

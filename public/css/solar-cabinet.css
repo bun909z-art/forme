@@ -147,3 +147,12 @@
 .cabinet-rail-controls input { width: 74px; min-height: 36px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
 .cabinet-rail-controls output { flex-basis: 100%; color: var(--ink-2); font-size: .82rem; }
 #cabinetModel.rails:not(.dragging) { cursor: move; }
+
+.cabinet-manual { border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 10px; margin-bottom: 8px; }
+.cabinet-manual-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cabinet-manual-fields label { display: grid; min-width: 0; gap: 4px; font-size: .82rem; font-weight: 700; }
+.cabinet-manual-fields select { width: 100%; min-width: 0; padding: 5px; min-height: 36px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.cabinet-manual .cabinet-muted { margin: 0; }
+@media (max-width: 600px) {
+  .cabinet-manual-fields { grid-template-columns: minmax(0, 1fr); }
+}

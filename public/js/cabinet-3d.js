@@ -70,6 +70,8 @@
     const { width, height, depth } = model.layout;
     const deviceSelect = byId('cabinetDevice');
     const wireSelect = byId('cabinetWire');
+    const manualTemplate = byId('cabinetManualShowTemplate');
+    manualTemplate.checked = false;
     const status = byId('cabinetEditorStatus');
     let plan = CabinetPlan.sanitize(model, result.plan);
     let yaw = 0, pitch = 0, zoom = 1;
@@ -340,7 +342,7 @@
 
       for (const link of model.links) {
         const selected = mode === 'wires' && link === selectedWire;
-        if (mode === 'devices' || mode === 'rails') continue;
+        if (mode === 'devices' || mode === 'rails' || (mode === 'free' && !manualTemplate.checked)) continue;
         if (mode === 'wires' && highlight && !selected && link.cores[0] !== 'PE') continue;
         const route = CabinetPlan.wire(model, plan, link);
         const active = simulation?.live.has(link.id);
@@ -450,15 +452,17 @@
       byId('cabinetViewControls').querySelectorAll('[data-view=left], [data-view=right]').forEach(button => { button.hidden = isFlat; });
       byId('cabinetViewControls').querySelector('[data-view=flat]').setAttribute('aria-pressed', String(isFlat));
       byId('cabinetViewControls').querySelector('[data-view=home]').setAttribute('aria-pressed', String(!isFlat));
-      canvas.classList.toggle('wiring', mode === 'wires');
+      if (mode === 'free') manual.render(true);
+      canvas.classList.toggle('wiring', mode === 'wires' || mode === 'free');
+      byId('cabinetManualControls').hidden = mode !== 'free';
       canvas.classList.toggle('rails', mode === 'rails');
       byId('cabinetRailControls').hidden = mode !== 'rails';
       byId('cabinetDeviceControls').hidden = mode !== 'devices';
       byId('cabinetWireControls').hidden = mode !== 'wires';
       byId('cabinetShowAll').checked = !highlight;
-      byId('cabinetMoveControls').hidden = mode === 'sim';
+      byId('cabinetMoveControls').hidden = mode === 'sim' || mode === 'free';
       byId('cabinetSimControls').hidden = mode !== 'sim';
-      byId('cabinetAtsPositions').hidden = !result.ats || mode === 'wires';
+      byId('cabinetAtsPositions').hidden = !result.ats || mode === 'wires' || mode === 'free';
       for (const el of byId('cabinetAtsPositions').querySelectorAll('button')) {
         el.setAttribute('aria-pressed', String(el.dataset.position === position));
       }
@@ -470,6 +474,7 @@
       onChange(CabinetPlan.sanitize(model, plan));
       library();
       syncRail();
+      manual.refresh();
       simulate();
     }
 
@@ -606,6 +611,16 @@
     canvas.onpointerdown = event => {
       if (event.button !== 0 || drag) return;
       const p = pointer(event);
+      if (mode === 'free') {
+        const action = manual.press(p);
+        if (action) {
+          if (action.kind !== 'handled') {
+            drag = { type: 'manual', id: event.pointerId, action };
+            canvas.setPointerCapture(drag.id);
+          }
+          return;
+        }
+      }
       if (mode === 'devices' && armed && selectedDevice) { place(p); return; }
       const terminal = mode === 'wires' ? terminalAt(p) : -1;
       if (terminal >= 0) {
@@ -669,8 +684,13 @@
       canvas.classList.add('dragging');
     };
     canvas.onpointermove = event => {
-      if (!drag || event.pointerId !== drag.id) return;
+      if (!drag) {
+        if (mode === 'free' && event.pointerType === 'mouse') manual.hover(pointer(event));
+        return;
+      }
+      if (event.pointerId !== drag.id) return;
       const p = pointer(event);
+      if (drag.type === 'manual') { manual.move(drag.action, p); return; }
       if (drag.type === 'terminal') { wirePointer = p; draw(); return; }
       if (drag.type === 'rail') {
         const point = unproject(p, 10);
@@ -703,6 +723,10 @@
       const changed = drag.type === 'device' || drag.type === 'wire' || drag.type === 'rail';
       drag = undefined;
       wirePointer = null;
+      if (completed.type === 'manual') {
+        manual.release(completed.action, pointer(event), event.type !== 'pointerup');
+        return;
+      }
       if (completed.type === 'terminal' && event.type === 'pointerup') {
         const end = terminalAt(pointer(event));
         if (end >= 0 && end !== completed.terminal) changeConnection(true);
@@ -711,6 +735,7 @@
       if (changed) commit();
       else if (completed.type === 'terminal') draw();
     };
+    canvas.onpointerleave = () => { if (mode === 'free' && !drag) manual.hover(null); };
     canvas.onpointerup = finishDrag;
     canvas.onpointercancel = finishDrag;
     canvas.onlostpointercapture = finishDrag;
@@ -795,12 +820,16 @@
       armed = null;
       wireStart = null;
       wirePointer = null;
+      byId('cabinetFreeMode').setAttribute('aria-pressed', String(next === 'free'));
+      if (next !== 'free') manual.resetDraft();
+      else manual.refresh();
       byId('cabinetRailMode').setAttribute('aria-pressed', String(next === 'rails'));
       byId('cabinetSimMode').setAttribute('aria-pressed', String(next === 'sim'));
       byId('cabinetDeviceMode').setAttribute('aria-pressed', String(next === 'devices'));
       byId('cabinetWireMode').setAttribute('aria-pressed', String(next === 'wires'));
       status.textContent = {
         wires: 'Chạm ảnh thiết bị để tìm tuyến; kéo giữa hai cổng để nối hoặc kéo điểm vàng để đổi hướng dây.',
+        free: 'Kéo giữa hai chấm cổng, hoặc chạm cổng đầu, đặt các điểm uốn rồi chạm cổng cuối.',
         devices: 'Kéo linh kiện từ thư viện hoặc chọn linh kiện rồi chạm vào vị trí trống.',
         rails: 'Kéo nút tròn ở đầu ray hoặc nhập X/Y. Thiết bị bám ray sẽ đi theo.',
         sim: 'Bật tắt nguồn, CB hoặc đổi vị trí ATS để quan sát tải và vùng có điện.'
@@ -810,6 +839,11 @@
     byId('cabinetDeviceMode').onclick = () => setMode('devices');
     byId('cabinetRailMode').onclick = () => { syncRail(); setMode('rails'); };
     byId('cabinetWireMode').onclick = () => setMode('wires');
+    byId('cabinetFreeMode').onclick = () => setMode('free');
+    manualTemplate.onchange = draw;
+    byId('cabinetEditor').onkeydown = event => {
+      if (mode === 'free' && event.key === 'Escape') byId('cabinetManualCancel').click();
+    };
     byId('cabinetSimMode').onclick = () => setMode('sim');
     byId('cabinetShowAll').onchange = event => { highlight = !event.target.checked; draw(); };
     byId('cabinetMoveControls').onclick = event => {
@@ -849,6 +883,7 @@
     byId('cabinetResetLayout').onclick = () => {
       plan = CabinetPlan.sanitize(model);
       armed = null;
+      manual.resetDraft();
       status.textContent = 'Đã đặt lại thiết bị và tuyến dây.';
       commit();
     };
@@ -870,6 +905,8 @@
       simulate();
     };
 
+    const manual = CabinetFreeWiring.mount({ model, getPlan: () => plan, commit, draw, project, unproject, path, ctx, status });
+    manual.refresh();
     wireChoices();
     syncWire();
     library();

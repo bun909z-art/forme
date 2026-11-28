@@ -30,6 +30,8 @@ Công cụ khảo sát một biến tần một pha hoặc ba pha với các MPP
 
 Bàn thiết kế mở ở mặt đứng với ảnh minh họa linh kiện và cổng kết nối logic. Thư viện gồm linh kiện theo phương án, MCB, MCCB, RCBO, RCCB, contactor, rơ-le và thiết bị phụ. Kéo thẻ đến một vị trí trống trên mặt tủ hoặc bật **Bám ray khi thả**. Trong **Chỉnh ray DIN**, kéo tay nắm hoặc nhập X/Y để đổi vị trí ray theo milimét. Thiết bị bám ray đi cùng ray, thiết bị đặt tự do giữ nguyên tọa độ. Ở chế độ **Đi dây**, chạm ảnh để lọc tuyến của thiết bị hoặc chọn tuyến và lõi, kéo giữa hai cổng hoặc dùng nút Nối/Tháo. Có thể hoàn tác và làm lại các thay đổi trong phiên chỉnh sửa. Bản DXF và bảng vật tư có các linh kiện bổ sung đã đặt, còn mô phỏng điện dùng các tuyến trong phương án tính toán.
 
+Trong **Đi dây tự do**, kéo giữa hai cổng hoặc chạm cổng đầu, đặt các điểm uốn và chọn cổng cuối. Có thể nối cổng trên các linh kiện bổ sung và chọn màu cho từng dây. Chọn dây đã vẽ để chèn, kéo điểm uốn hoặc xóa dây. Các tuyến này được lưu trong bản nháp, hồ sơ admin và các lớp `WIRE_*` của DXF; trạng thái mô phỏng vẫn lấy từ các tuyến của phương án tính toán.
+
 Chế độ **Mô phỏng** cho bật/tắt nguồn và CB, quan sát tuyến có điện, trạng thái tải và cảnh báo hở tuyến. ATS có thao tác tay hoặc tự chuyển qua vị trí 0 theo trạng thái hai nguồn. Số đo tải dùng thông số đã khai báo và mô hình trạng thái của tủ Solar.
 
 Giá vật tư mặc định để trống. Trong admin, mục **Thiết Kế Tủ Điện Solar** quản lý mục tiêu sụt áp, hệ số dòng PV, số vị trí DIN, tên và giá vật tư. Khi khách bấm gửi, thông số, bản tính và bố trí thiết bị, tuyến dây được lưu vào hồ sơ để kỹ thuật theo dõi, tải bản vẽ và ghi chú.

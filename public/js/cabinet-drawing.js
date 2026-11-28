@@ -9,6 +9,11 @@
     PE: ['#236143', '#d7ede2', 3]
   };
 
+  const wireCadColors = { L: 1, B: 2, C: 6, N: 5, PE: 3, POS: 30, NEG: 7, SIG: 4 };
+  for (const [key, [, color]] of Object.entries(CabinetPlan.manualColors)) {
+    palette['WIRE_' + key] = [color, '#ffffff', wireCadColors[key]];
+  }
+
   function sheet(width, height) {
     const shapes = [];
     return {
@@ -161,6 +166,21 @@
         const label = { evn: 'EVN', grid: 'GRID INV', eps: 'BACKUP/EPS', load: 'TAI UU TIEN',
           inverter: 'PV INVERTER', array: 'DAN PV', battery: 'PIN DC', earth: 'PE' }[id];
         text(left + point.x - 18, top + point.y, label, 10);
+      }
+    }
+    if (drawWires && placement.manualWires?.length) {
+      const ports = new Map(CabinetPlan.ports(model, placement).map(port => [port.key, port]));
+      for (const wire of placement.manualWires) {
+        const points = CabinetPlan.manualPath(wire, ports);
+        const layer = 'WIRE_' + wire.color;
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1], b = points[i];
+          line(left + a.x, top + a.y, left + b.x, top + b.y, layer);
+        }
+        if (points.length) {
+          const point = points[1];
+          text(left + point.x + 3, top + point.y - 3, wire.id.toUpperCase(), 8, layer);
+        }
       }
     }
     text(left + 18, drawing.height - 12, layout.width + ' x ' + layout.height + ' x ' + layout.depth + ' mm', 13);
