@@ -86,12 +86,12 @@
 .cabinet-lab-grid:has(.cabinet-library:not([hidden])) { grid-template-columns: minmax(130px, .4fr) minmax(0, 1fr); }
 .cabinet-lab-scene { min-width: 0; }
 .cabinet-library {
-  display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line);
+  display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; padding: 10px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--bg); font-size: .82rem;
 }
 .cabinet-library > label { font-weight: 750; }
 .cabinet-library :is(input, select) {
-  min-width: 0; width: 100%; padding: 6px; border: 1px solid var(--line);
+  min-width: 0; width: 100%; max-width: 100%; padding: 6px; border: 1px solid var(--line);
   border-radius: 6px; background: var(--card); color: var(--ink); font: inherit;
 }
 .cabinet-library-items { display: grid; gap: 4px; max-height: 280px; overflow: auto; }
@@ -182,3 +182,5 @@
 .cabinet-device-spec { border-top: 1px solid var(--line); padding-top: 5px; }
 .cabinet-device-spec summary { font-weight: 750; cursor: pointer; margin-bottom: 5px; }
 .cabinet-device-spec label { display: grid; gap: 3px; margin: 5px 0; }
+.cabinet-device-spec :is(summary, p, label) { overflow-wrap: anywhere; }
+.cabinet-part-title { margin: 5px 0; font-weight: 750; }

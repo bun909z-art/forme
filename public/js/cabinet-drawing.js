@@ -166,8 +166,9 @@
       const { x, y, w, h } = CabinetPlan.bounds(model, device, placement);
       const layer = { 'PV DC': 'PV', 'GRID AC': 'AC', 'ATS AC': 'AC', 'BAT DC': 'BAT', PE: 'PE' }[device.group];
       rect(left + x, top + y, w, h, layer);
-      text(left + x + 2, top + y + 27, device.modules <= 2 ? device.label.split('-')[0] : device.label,
-        device.modules === 1 ? 6 : 10, layer);
+      const code = w < 20 && device.label.startsWith('MCB DC') ? 'DC' : device.label;
+      const size = Math.min(10, (w - 4) / (code.length * .85), h * .46);
+      text(left + x + 2, top + y + h / 2, code, size, layer);
     }
     if (drawWires) {
       for (const [id, point] of Object.entries(model.virtual)) {

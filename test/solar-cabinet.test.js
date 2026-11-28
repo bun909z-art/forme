@@ -225,6 +225,27 @@ test('manual wires can connect catalog devices to any logical port with independ
   assert.deepEqual(api.manualPath(removedPart.manualWires[0], new Map(api.ports(model, removedPart).map(port => [port.key, port]))), []);
 });
 
+test('DC breakers, AC SPDs, terminals and busbars can be mounted and wired by their logical ports', () => {
+  const api = require('../public/js/cabinet-plan');
+  const model = api.create(run());
+  const dc = 'catalog-mcbdc1-1', spd = 'catalog-spdac3-1', terminal = 'catalog-xtn-1', bus = 'catalog-buspe-1';
+  const plan = api.sanitize(model, {
+    devices: { [dc]: { x: 105, y: 438 }, [spd]: { x: 170, y: 438 },
+      [terminal]: { x: 250, y: 438 }, [bus]: { x: 180, y: 553 } },
+    wires: {},
+    deviceSpecs: { [spd]: { volts: 350 } },
+    manualWires: [{ id: 'm1', from: spd + ':PE', to: bus + ':PE1', color: 'PE', points: [] }]
+  });
+  const ports = id => api.ports(model, plan).filter(port => port.device === id).map(port => port.short);
+  assert.deepEqual(ports(dc), ['IN1', 'OUT1']);
+  assert.deepEqual(ports(spd), ['L1', 'L2', 'L3', 'N', 'PE']);
+  assert.deepEqual(ports(terminal), ['IN1', 'OUT1']);
+  assert.deepEqual(ports(bus), ['PE1', 'PE2', 'PE3', 'PE4', 'PE5', 'PE6']);
+  assert.equal(plan.manualWires.length, 1);
+  assert.equal(api.accessories(model, plan).length, 4);
+  assert.equal(api.deviceSpecRows(model, plan)[0].text, 'Uc 350 V');
+});
+
 test('manual wires reject nonexistent ports, duplicate identifiers and bends outside the cabinet', () => {
   const api = require('../public/js/cabinet-plan');
   const model = api.create(run());

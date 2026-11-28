@@ -22,6 +22,7 @@
     contactor: [82, 428, 279, 383], overload: [482, 432, 294, 376], timer: [968, 428, 130, 389],
     meter: [75, 839, 285, 403], distribution: [434, 883, 384, 317], supply: [900, 841, 281, 405]
   };
+  const busbarColors = { busl: '#684d40', busn: '#307bab', buspe: '#327348' };
 
   function artwork(part) {
     if (part.art) return part.art;
@@ -37,6 +38,31 @@
   }
 
   function hardware(ctx, part, x, y, width, height, naturalRatio = width / height) {
+    const baseColor = busbarColors[part.library];
+    if (baseColor) {
+      const ratio = 3.6 / naturalRatio;
+      const w = width * Math.min(1, ratio), h = height * Math.min(1, 1 / ratio);
+      ctx.save();
+      ctx.translate(x + (width - w) / 2, y + (height - h) / 2);
+      ctx.scale(w, h);
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(.02, .05, .96, .90);
+      ctx.fillStyle = '#ac7934';
+      ctx.fillRect(.07, .20, .86, .60);
+      ctx.fillStyle = '#e7ba61';
+      ctx.fillRect(.07, .20, .86, .20);
+      for (let i = 0; i < 6; i++) {
+        const left = .106 + i * .138;
+        ctx.fillStyle = '#755224';
+        ctx.fillRect(left, .35, .10, .35);
+        ctx.fillStyle = '#ddd3b6';
+        ctx.fillRect(left + .013, .39, .074, .26);
+        ctx.fillStyle = '#756c54';
+        ctx.fillRect(left + .044, .40, .012, .23);
+      }
+      ctx.restore();
+      return true;
+    }
     const name = artwork(part);
     const image = Object.hasOwn(cells, name) ? atlas : accessoryAtlas;
     if (!image.complete || !image.naturalWidth) return false;
@@ -186,6 +212,35 @@
       ctx.fillText(text, p.x, p.y);
     }
 
+    function faceTag(face, text, compact, position, selected, inactive = false) {
+      const [left, right, , bottom] = face;
+      const width = Math.abs(right.x - left.x);
+      const faceHeight = Math.abs(bottom.y - left.y);
+      if (width < 12 || faceHeight < 16) return;
+      const tagHeight = Math.min(13, faceHeight * .39);
+      const x = (left.x + right.x) / 2 + (bottom.x - left.x) * position;
+      const y = (left.y + right.y) / 2 + (bottom.y - left.y) * position;
+      ctx.save();
+      ctx.font = '750 ' + Math.min(10, tagHeight - 2) + 'px system-ui';
+      const available = width - 4;
+      const name = ctx.measureText(text).width + 4 <= available ? text : compact;
+      const tagWidth = ctx.measureText(name).width + 4;
+      if (name && tagWidth <= available) {
+        ctx.beginPath();
+        ctx.moveTo(left.x, left.y);
+        for (const point of face.slice(1)) ctx.lineTo(point.x, point.y);
+        ctx.closePath();
+        ctx.clip();
+        ctx.fillStyle = selected ? '#1f6a51' : inactive ? '#f8e4e5' : '#e9f2ef';
+        ctx.fillRect(x - tagWidth / 2, y - tagHeight / 2, tagWidth, tagHeight);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = selected ? '#fff' : inactive ? '#982226' : '#254742';
+        ctx.fillText(name, x, y);
+      }
+      ctx.restore();
+    }
+
     function refreshSimulation() {
       const state = Object.fromEntries(Object.entries(simulationInputs).map(([key, id]) => [key, byId(id).checked]));
       simulation = CabinetSim.evaluate(model, plan, result, { ...state, position, hour: Number(simHour.value) });
@@ -244,11 +299,14 @@
 
     function fillSpec() {
       const spec = plan.deviceSpecs?.[selectedDevice?.id];
-      const { current, interrupt, note } = CabinetPlan.ratingFields(selectedDevice);
+      const { current, voltage, interrupt, note } = CabinetPlan.ratingFields(selectedDevice);
+      byId('cabinetPartTitle').textContent = selectedDevice ? partCode(selectedDevice) + ' · ' + partName(selectedDevice) : '';
       byId('cabinetPartNote').textContent = note || '';
       byId('cabinetPartCurrentField').hidden = current === null && !spec?.amps;
       byId('cabinetPartCurrentLabel').textContent = current === 'Ie'
         ? 'Dòng điện làm việc Ie (A)' : current === null ? 'Giá trị dòng đã nhập (A)' : 'Dòng điện định mức In (A)';
+      byId('cabinetPartVoltageLabel').textContent = voltage === 'Uc'
+        ? 'Điện áp làm việc liên tục tối đa Uc (V)' : 'Điện áp định mức (V)';
       byId('cabinetPartInterruptField').hidden = !interrupt && !spec?.interruptKa;
       byId('cabinetPartInterruptLabel').textContent = 'Khả năng cắt ngắn mạch' + (interrupt ? ' ' + interrupt : '') + ' (kA)';
       for (const [key, id] of Object.entries(partFields)) byId(id).value = spec?.[key] ?? '';
@@ -259,8 +317,10 @@
       const scope = byId('cabinetLibraryScope').value;
       const firstAvailable = new Set();
       const list = model.devices.filter(part => {
+        const alias = part.label.startsWith('SPD') ? 'cắt sét' : part.library?.startsWith('xt') ? 'terminal' :
+          part.library?.startsWith('bus') ? 'bus bar' : '';
         if ((scope === 'catalog' && !part.optional) || (scope === 'project' && part.optional) ||
-            !searchText(part.label + ' ' + partName(part)).includes(search)) return false;
+            !searchText(part.label + ' ' + partName(part) + ' ' + alias).includes(search)) return false;
         if (!part.library || CabinetPlan.mounted(part, plan)) return true;
         if (firstAvailable.has(part.library)) return false;
         firstAvailable.add(part.library);
@@ -274,6 +334,7 @@
         const title = document.createElement('small');
         item.type = 'button';
         item.draggable = true;
+        item.title = partCode(part) + ' · ' + partName(part);
         item.dataset.part = part.id;
         item.setAttribute('aria-pressed', String(selectedDevice === part));
         code.textContent = partCode(part) + ' · ' + part.modules + ' DIN';
@@ -438,6 +499,12 @@
         }
       }
 
+      for (const point of Object.values(model.virtual)) {
+        if (model.links.some(link => model.virtual[link.from] === point || model.virtual[link.to] === point)) {
+          label(point.label, point.x - 24, point.y, 6, '#12363f', 10);
+        }
+      }
+
       for (const part of model.devices) {
         if (!CabinetPlan.mounted(part, plan)) continue;
         const { x, y, w, h } = CabinetPlan.bounds(model, part, plan);
@@ -459,7 +526,7 @@
         const breaker = breakerControls[part.id];
         if (mode === 'sim' && breaker) {
           const on = byId(simulationInputs[breaker]).checked;
-          label(on ? 'ON' : 'OFF', x + 5, y + 13, z + 1, on ? '#086642' : '#a22624', 12);
+          faceTag(face, on ? 'ON' : 'OFF', '', .19, on, !on);
         }
         if (part.label === 'HL-ATS' && mode === 'sim') {
           const index = ['I', '0', 'II'].indexOf(position);
@@ -470,17 +537,8 @@
           ctx.fill();
         }
         const name = isAts ? 'ATS · ' + position : partCode(part);
-        const text = project(x + w / 2, y + h + 10, z + 1);
-        ctx.textAlign = 'center';
-        ctx.font = '750 11px system-ui';
-        ctx.textBaseline = 'middle';
-        const tagWidth = ctx.measureText(name).width + 9;
-        ctx.fillStyle = selected ? '#1f6a51' : '#e9f2ef';
-        ctx.fillRect(text.x - tagWidth / 2, text.y - 8, tagWidth, 16);
-        ctx.fillStyle = selected ? '#fff' : '#254742';
-        ctx.fillText(name, text.x, text.y);
-        ctx.textAlign = 'start';
-
+        const compact = part.label.startsWith('MCB DC') ? 'DC' : part.label.split(/[ -]/)[0];
+        faceTag(face, name, compact, .81, selected);
       }
 
       railHandles.forEach((grip, index) => {
@@ -496,10 +554,6 @@
         ctx.textAlign = 'start';
       });
 
-      for (const point of Object.values(model.virtual)) {
-        if (!model.links.some(link => model.virtual[link.from] === point || model.virtual[link.to] === point)) continue;
-        label(point.label, point.x - 24, point.y, 6, '#12363f', 10);
-      }
       if (handle) {
         ctx.beginPath();
         ctx.arc(handle.x, handle.y, portRadius() * .58, 0, Math.PI * 2);

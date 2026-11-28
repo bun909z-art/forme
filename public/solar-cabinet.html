@@ -7,7 +7,7 @@
 <title>Thiết Kế Tủ Điện Solar – Mai Sơn Solar</title>
 <link rel="icon" href="/assets/favicon.png?v=mss" id="docFavicon">
 <link rel="stylesheet" href="/css/app.css?v=42">
-<link rel="stylesheet" href="/css/solar-cabinet.css?v=8">
+<link rel="stylesheet" href="/css/solar-cabinet.css?v=9">
 </head>
 <body>
 <header class="topbar">
@@ -103,10 +103,11 @@
             <button type="button" class="cabinet-chip" id="cabinetPlaceDevice">Tìm chỗ trên ray</button>
             <details class="cabinet-device-spec" id="cabinetDeviceSpec">
               <summary>Thông số kỹ thuật thiết bị</summary>
+              <p class="cabinet-part-title" id="cabinetPartTitle"></p>
               <p class="cabinet-muted" id="cabinetPartNote"></p>
               <label>Mã thiết bị theo catalogue <input id="cabinetPartModel" maxlength="120"></label>
               <label id="cabinetPartCurrentField"><span id="cabinetPartCurrentLabel">Dòng điện định mức (A)</span> <input id="cabinetPartAmps" type="number" min="0.01" max="2000" step="any"></label>
-              <label>Điện áp định mức (V) <input id="cabinetPartVolts" type="number" min="0.01" max="2000" step="any"></label>
+              <label><span id="cabinetPartVoltageLabel">Điện áp định mức (V)</span> <input id="cabinetPartVolts" type="number" min="0.01" max="2000" step="any"></label>
               <label id="cabinetPartInterruptField"><span id="cabinetPartInterruptLabel">Khả năng cắt ngắn mạch (kA)</span> <input id="cabinetPartInterrupt" type="number" min="0.01" max="200" step="any"></label>
               <button class="cabinet-chip" id="cabinetPartSave" type="button">Lưu thông số</button>
             </details>
@@ -261,12 +262,12 @@
 <script src="/js/live-updates.js?v=2"></script>
 <script src="/js/solar-inverters.js"></script>
 <script src="/js/solar-project.js?v=3"></script>
-<script src="/js/cabinet-plan.js?v=7"></script>
+<script src="/js/cabinet-plan.js?v=8"></script>
 <script src="/js/cabinet-routing.js"></script>
 <script src="/js/cabinet-sim.js?v=2"></script>
-<script src="/js/cabinet-drawing.js?v=8"></script>
+<script src="/js/cabinet-drawing.js?v=9"></script>
 <script src="/js/cabinet-free-wiring.js?v=2"></script>
-<script src="/js/cabinet-3d.js?v=8"></script>
+<script src="/js/cabinet-3d.js?v=9"></script>
 <script src="/js/solar-cabinet.js?v=9"></script>
 </body>
 </html>

@@ -38,15 +38,25 @@
     ['rcbo', 'RCBO', 'Áptômát dòng dư tích hợp bảo vệ quá dòng (RCBO)', 'GRID AC', 2, 'rcbo'],
     ['rccb', 'RCCB', 'Áptômát dòng dư dùng với bảo vệ quá dòng riêng (RCCB)', 'GRID AC', 4, 'rcbo'],
     ['dcb', 'CB DC', 'Áptômát bảo vệ quá dòng DC', 'PV DC', 4, 'battery'],
+    ['mcbdc1', 'MCB DC 1P', 'Áptômát tép DC 1 cực (MCB DC)', 'PV DC', 1, 'mcb'],
+    ['mcbdc2', 'MCB DC 2P', 'Áptômát tép DC 2 cực (MCB DC)', 'PV DC', 2, 'mcb'],
+    ['spdac1', 'SPD AC 1P+N', 'Chống sét lan truyền AC Type 2, cấu hình 1P+N', 'GRID AC', 2, 'spd', 70, [['L', 'N'], ['PE']]],
+    ['spdac3', 'SPD AC 3P+N', 'Chống sét lan truyền AC Type 2, cấu hình 3P+N', 'GRID AC', 4, 'spd', 70, [['L1', 'L2', 'L3', 'N'], ['PE']]],
+    ['xtfeed', 'XT', 'Cầu đấu xuyên (feed-through terminal)', 'GRID AC', 1, 'terminal', 45, [['IN1'], ['OUT1']]],
+    ['xtn', 'XT-N', 'Cầu đấu dây trung tính N', 'GRID AC', 1, 'terminal', 45, [['IN1'], ['OUT1']]],
+    ['xtpe', 'XT-PE', 'Cầu đấu dây bảo vệ PE', 'PE', 1, 'terminal', 45, [['PE1'], ['PE2']]],
+    ['busl', 'BB-L', 'Thanh cái một pha (busbar), 6 điểm đấu', 'GRID AC', 6, 'earth', 28, [['X1', 'X2', 'X3', 'X4', 'X5', 'X6']]],
+    ['busn', 'BB-N', 'Thanh cái trung tính N (busbar), 6 điểm đấu', 'GRID AC', 6, 'earth', 28, [['N1', 'N2', 'N3', 'N4', 'N5', 'N6']]],
+    ['buspe', 'BB-PE', 'Thanh cái bảo vệ PE (busbar), 6 điểm đấu', 'PE', 6, 'earth', 28, [['PE1', 'PE2', 'PE3', 'PE4', 'PE5', 'PE6']]],
     ['km', 'KM', 'Công tắc tơ điện từ (contactor)', 'GRID AC', 4, 'contactor'],
     ['ol', 'OL', 'Rơle nhiệt bảo vệ quá tải động cơ', 'GRID AC', 3, 'overload'],
     ['kt', 'KT', 'Rơle thời gian', 'ATS AC', 2, 'timer'],
     ['em', 'EM', 'Đồng hồ đo thông số điện đa chức năng', 'GRID AC', 4, 'meter'],
     ['db', 'DB', 'Khối đầu nối phân phối điện', 'GRID AC', 4, 'distribution'],
     ['psu', 'PSU', 'Bộ nguồn điều khiển đầu ra 24 V DC', 'ATS AC', 5, 'supply']
-  ].flatMap(([key, label, name, group, modules, art, height]) =>
-    Array.from({ length: /^mcb|^rcbo/.test(key) ? 3 : 2 }, (_, i) => ({
-      id: 'catalog-' + key + '-' + (i + 1), label, name, group, modules, art, height, optional: true, library: key
+  ].flatMap(([key, label, name, group, modules, art, height, terminals]) =>
+    Array.from({ length: /^xt/.test(key) ? 12 : /^mcb|^rcbo/.test(key) ? 3 : 2 }, (_, i) => ({
+      id: 'catalog-' + key + '-' + (i + 1), label, name, group, modules, art, height, terminals, optional: true, library: key
     })));
 
   const deviceRatings = {
@@ -65,6 +75,8 @@
     'FU-PV': { interrupt: 'DC', note: 'Đối chiếu cấp gPV, In, điện áp định mức DC, khả năng cắt DC và đế cầu chảy phù hợp.' },
     'SPD-DC': { current: null, note: 'Đối chiếu Ucpv, Up, Iscpv và thông số dòng xung theo loại SPD PV. Tham chiếu IEC 61643-31.' },
     'SPD-AC': { current: null, note: 'Đối chiếu Uc, Up, dòng phóng danh định In, Imax hoặc Iimp theo loại SPD và bảo vệ dự phòng. Tham chiếu IEC 61643-11.' },
+    'SPD-AC-T2': { current: null, voltage: 'Uc',
+      note: 'Đối chiếu Uc, Up, In và Imax, cấu hình nối đất và bảo vệ dự phòng theo datasheet. Các cổng trên mô hình là cổng logic.' },
     ATS: { current: 'Ie', note: 'Đối chiếu số cực, Ue, Ie, cấp sử dụng, Icw hoặc Iq và cấu hình trung tính theo IEC 60947-6-1.' },
     'HL-ATS': { note: 'Đối chiếu điện áp mạch chỉ thị, màu và trạng thái tương ứng với các tiếp điểm phụ ATS.' },
     'QF-BAT': { interrupt: 'DC', note: 'Đối chiếu điện áp DC, dòng sạc/xả liên tục, dòng ngắn mạch của bộ pin và khả năng làm việc hai chiều.' },
@@ -73,12 +85,16 @@
     'XT-AC': { note: 'Đối chiếu điện áp AC, dòng định mức, tiết diện dây và phương thức kẹp.' },
     'XT-PE': { note: 'Cầu đấu dây bảo vệ PE. Đối chiếu tiết diện dây, phương thức kẹp và liên kết với thanh PE.' }
   };
+  const ratingAliases = {
+    mcbdc1: 'dcb', mcbdc2: 'dcb', spdac1: 'SPD-AC-T2', spdac3: 'SPD-AC-T2',
+    xtfeed: 'XT-AC', xtn: 'XT-AC', xtpe: 'XT-PE', busl: 'db', busn: 'db', buspe: 'PE'
+  };
   const acBreakerRating = { interrupt: 'Icn/Icu', note: 'Đối chiếu In, điện áp và số cực. Dùng Icn hoặc Icu theo loại áptômát và tiêu chuẩn ghi trên thiết bị.' };
   const otherDeviceRating = {};
 
   function ratingFields(part) {
     if (!part) return otherDeviceRating;
-    const key = part.library?.replace(/^(mcb|mccb)\d$/, '$1') || part.label;
+    const key = ratingAliases[part.library] || part.library?.replace(/^(mcb|mccb)\d$/, '$1') || part.label;
     return deviceRatings[key] || (key.startsWith('QF-') ? acBreakerRating : otherDeviceRating);
   }
 
@@ -189,10 +205,11 @@
     return model.devices.flatMap(part => {
       const spec = plan.deviceSpecs?.[part.id];
       if (!spec || !mounted(part, plan)) return [];
-      const { current = 'In', interrupt } = ratingFields(part);
+      const { current = 'In', voltage, interrupt } = ratingFields(part);
       const capacity = interrupt === 'DC' ? 'Khả năng cắt DC' : interrupt || 'Khả năng cắt';
       const text = [spec.model, spec.amps && (current ? current + ' ' : '') + spec.amps + ' A',
-        spec.volts && spec.volts + ' V', spec.interruptKa && capacity + ' ' + spec.interruptKa + ' kA'].filter(Boolean).join(' · ');
+        spec.volts && (voltage ? voltage + ' ' : '') + spec.volts + ' V',
+        spec.interruptKa && capacity + ' ' + spec.interruptKa + ' kA'].filter(Boolean).join(' · ');
       return [{ id: part.id, label: part.label, group: part.group, name: part.name || part.label, text }];
     });
   }
@@ -353,6 +370,13 @@
       const active = mounted(part, plan);
       if (!active && !includeUnplaced) continue;
       const box = active ? bounds(model, part, plan) : { x: 0, y: 0, w: 1, h: 1 };
+      if (part.terminals) {
+        part.terminals.forEach((row, edge) => row.forEach((name, index) => {
+          points.push({ key: part.id + ':' + name, label: part.label + ' · ' + part.name + ' · ' + name,
+            short: name, device: part.id, x: box.x + box.w * (index + 1) / (row.length + 1), y: box.y + box.h * edge });
+        }));
+        continue;
+      }
       const poles = Number(part.label.match(/(\d)P$/)?.[1]) ||
         (part.group === 'PE' ? 3 : part.modules === 1 ? 1 : part.group === 'PV DC' || part.group === 'BAT DC' ? 2 :
           part.group === 'ATS AC' || part.group === 'GRID AC' ? model.phase + 1 : 2);
