@@ -142,7 +142,7 @@
     byId('cabinetLibrarySearch').value = '';
     byId('cabinetWireSearch').value = '';
     byId('cabinetLibraryScope').value = 'all';
-    byId('cabinetSnap').checked = false;
+    byId('cabinetSnap').checked = true;
     byId('cabinetRail').replaceChildren(...model.layout.rails.map((rail, at) =>
       new Option('Ray ' + (at + 1) + ' · ' + CabinetPlan.labels[rail.group], at)));
     byId('cabinetRailX').min = 10;
@@ -471,7 +471,7 @@
         const rail = model.layout.rails[index];
         const { x, y, w, h } = CabinetPlan.railBounds(model, index, plan);
         const selected = mode === 'rails' && index === selectedRail;
-        box(x, y + 13, w, h, 2, 10, selected ? '#72b799' : '#cbd4d7', '#eff5f2', '#85959e');
+        box(x, y + CabinetPlan.railInset, w, h, 2, 10, selected ? '#72b799' : '#cbd4d7', '#eff5f2', '#85959e');
         label(CabinetPlan.labels[rail.group], x, y - 22, 2, '#2b514b', 11);
         if (mode === 'rails') {
           const grip = project(x + w + 9, y + 23, 10);
@@ -664,7 +664,8 @@
         });
       }
       const candidates = model.layout.rails.map((_, rail) => ({ rail, ...CabinetPlan.railBounds(model, rail, plan) }));
-      const closest = candidates.reduce((best, rail) => Math.abs(rail.y - y) < Math.abs(best.y - y) ? rail : best);
+      const distance = rail => Math.abs(rail.y + CabinetPlan.railInset + rail.h / 2 - (y + h / 2));
+      const closest = candidates.reduce((best, rail) => distance(rail) < distance(best) ? rail : best);
       const start = cap(Math.round((x - closest.x) / CabinetPlan.pitch), 0, model.layout.capacity - selectedDevice.modules);
       return movePart({ rail: closest.rail, start });
     }

@@ -7,6 +7,7 @@
   'use strict';
 
   const pitch = 17.5;
+  const railInset = 13;
   const railY = index => 93 + index * 115;
   const railX = 33;
   const labels = {
@@ -170,7 +171,7 @@
     if (Object.hasOwn(position, 'x')) return { x: position.x, y: position.y, w, h };
     const { rail, start } = position;
     const reference = railBounds(model, rail, plan);
-    return { x: reference.x + pitch * start, y: reference.y, w, h, rail, start };
+    return { x: reference.x + pitch * start, y: reference.y + railInset + (reference.h - h) / 2, w, h, rail, start };
   }
 
   function intersects(a, b) {
@@ -436,5 +437,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, deviceSpecRows, ratingFields, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, deviceSpecRows, ratingFields, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railInset, railX, railY };
 });

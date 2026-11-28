@@ -140,8 +140,11 @@
       const railBox = CabinetPlan.railBounds(model, index, placement);
       const y = top + railBox.y, railLeft = left + railBox.x;
       text(railLeft, y - 8, rail.group, 12, layer);
-      rect(railLeft, y + 12, layout.capacity * pitch, 25, layer);
-      for (let i = 1; i < layout.capacity; i++) line(railLeft + i * pitch, y + 29, railLeft + i * pitch, y + 37, layer);
+      rect(railLeft, y + CabinetPlan.railInset, railBox.w, railBox.h, layer);
+      for (let i = 1; i < layout.capacity; i++) {
+        const x = railLeft + i * pitch, bottom = y + CabinetPlan.railInset + railBox.h;
+        line(x, bottom - 7, x, bottom, layer);
+      }
     });
     if (drawWires) {
       for (const link of model.links) {

@@ -168,7 +168,9 @@ test('free coordinates and movable rails round-trip without moving detached equi
     rails: { [ac.rail]: { x: 50, y } }
   });
   assert.deepEqual(planApi.sanitize(model, plan), plan);
-  assert.equal(planApi.bounds(model, ac, plan).y, y);
+  const rail = planApi.railBounds(model, ac.rail, plan);
+  const breaker = planApi.bounds(model, ac, plan);
+  assert.equal(breaker.y + breaker.h / 2, rail.y + planApi.railInset + rail.h / 2);
   assert.equal(planApi.bounds(model, ac, plan).x, 50);
   assert.equal(planApi.bounds(model, mccb, plan).y, 454);
   assert.equal(planApi.bounds(model, mccb, plan).rail, undefined);
