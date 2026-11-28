@@ -66,7 +66,7 @@
         <fieldset>
           <legend>Thiết bị</legend>
           <div class="demo-equipment-inputs">
-            <label>Tấm pin mặt trời <input id="demoPanelName" maxlength="100" value="Jinko Tiger Neo N-Type 580Wp (2 mặt kính)" required></label>
+            <label>Tên tấm pin mặt trời <input id="demoPanelName" maxlength="100"></label>
             <div class="demo-fields">
               <label>Công suất mỗi tấm (Wp)<input id="demoPanelWp" type="number" min="20" max="1000" step="any" value="580" required></label>
               <label>Số string muốn chia<input id="demoStringCount" type="number" min="1" max="120" step="1" value="2" required></label>
@@ -84,8 +84,8 @@
             </details>
           </div>
           <div class="demo-equipment-inputs">
-            <input id="demoInverter" type="hidden" value="inv-deye-5k">
-            <label>Biến tần chính <input id="demoInverterName" maxlength="140" value="Deye Hybrid 5kW 1 Pha (SUN-5K-SG03LP1-EU)" required></label>
+            <input id="demoInverter" type="hidden" value="">
+            <label>Tên biến tần chính <input id="demoInverterName" maxlength="140"></label>
             <div class="demo-fields">
               <label>Công suất AC (kW)<input id="demoInverterPower" type="number" min="0.1" max="200" step="any" value="5" required></label>
               <label>Số pha<select id="demoInverterPhase"><option value="0">Chưa xác định</option><option value="1" selected>Một pha</option><option value="3">Ba pha</option></select></label>
@@ -98,7 +98,11 @@
               <label id="demoInverterAuxFields" hidden>Số biến tần bổ sung<input id="demoInverterCountAux" type="number" min="1" max="8" step="1" value="1" required disabled></label>
             </details>
           </div>
-          <label>Dung lượng pin lưu trữ (kWh)<input id="demoBatteryKwh" type="number" min="0" max="1000" step="any" value="5.12" required><small>Nhập 0 nếu hệ thống không dùng pin lưu trữ.</small></label>
+          <div class="demo-fields">
+            <label>Dung lượng mỗi bộ pin (kWh)<input id="demoBatteryKwh" type="number" min="0" max="1000" step="any" value="5.12" required></label>
+            <label>Số bộ pin lưu trữ<input id="demoBatteryUnits" type="number" min="0" max="1000" step="1" value="1" required></label>
+          </div>
+          <div class="demo-muted">Tổng dung lượng <output id="demoBatteryTotal" for="demoBatteryKwh demoBatteryUnits"></output>. Nhập 0 bộ nếu không dùng pin.</div>
           <label id="demoInitialSocField">Mức pin đầu ngày (%)<input id="demoInitialSoc" type="number" min="10" max="100" step="1" value="20" required></label>
         </fieldset>
 
@@ -106,10 +110,52 @@
           <legend>Môi trường và tải điện</legend>
           <div class="demo-fields">
             <label>Khu vực
-              <select id="demoLatitude"><option value="21.03">Hà Nội</option><option value="16.05">Đà Nẵng</option><option value="10.95" selected>Biên Hòa</option><option value="10.03">Cần Thơ</option></select>
+              <select id="demoLatitude">
+                <optgroup label="Miền Bắc">
+                  <option value="21.03">Hà Nội</option>
+                  <option value="20.86">Hải Phòng</option>
+                  <option value="21.19">Bắc Ninh</option>
+                  <option value="22.67">Cao Bằng</option>
+                  <option value="21.39">Điện Biên</option>
+                  <option value="20.65">Hưng Yên</option>
+                  <option value="22.40">Lai Châu</option>
+                  <option value="21.85">Lạng Sơn</option>
+                  <option value="22.48">Lào Cai</option>
+                  <option value="20.25">Ninh Bình</option>
+                  <option value="21.32">Phú Thọ</option>
+                  <option value="20.95">Quảng Ninh</option>
+                  <option value="21.33">Sơn La</option>
+                  <option value="21.59">Thái Nguyên</option>
+                  <option value="21.82">Tuyên Quang</option>
+                </optgroup>
+                <optgroup label="Miền Trung và Tây Nguyên">
+                  <option value="16.05">Đà Nẵng</option>
+                  <option value="16.46">Huế</option>
+                  <option value="12.67">Đắk Lắk</option>
+                  <option value="13.77">Gia Lai</option>
+                  <option value="18.34">Hà Tĩnh</option>
+                  <option value="12.25">Khánh Hòa</option>
+                  <option value="11.94">Lâm Đồng</option>
+                  <option value="18.68">Nghệ An</option>
+                  <option value="15.12">Quảng Ngãi</option>
+                  <option value="17.47">Quảng Trị</option>
+                  <option value="19.81">Thanh Hóa</option>
+                </optgroup>
+                <optgroup label="Miền Nam">
+                  <option value="10.78">TP. Hồ Chí Minh</option>
+                  <option value="10.03">Cần Thơ</option>
+                  <option value="10.01">An Giang</option>
+                  <option value="9.18">Cà Mau</option>
+                  <option value="10.95" selected>Đồng Nai</option>
+                  <option value="10.36">Đồng Tháp</option>
+                  <option value="11.31">Tây Ninh</option>
+                  <option value="10.25">Vĩnh Long</option>
+                </optgroup>
+              </select>
             </label>
             <label>Tháng<select id="demoMonth"></select></label>
           </div>
+          <p class="demo-muted">Mô phỏng dùng vĩ độ đại diện của tỉnh, thành đã chọn.</p>
           <label>Thời tiết giả lập
             <select id="demoWeather">
               <option value="sunny">Trời quang</option><option value="variable">Nắng xen mây</option>
@@ -351,7 +397,7 @@
 <script src="/js/solar-scene.js"></script>
 <script src="/js/solar-inverters.js"></script>
 <script src="/js/solar-project.js?v=3"></script>
-<script src="/js/solar-demo.js?v=5"></script>
+<script src="/js/solar-demo.js?v=6"></script>
 <script src="/js/solar-demo-projects.js"></script>
 <script src="/js/inverter-datasheet.js"></script>
 <script src="/js/solar-demo-inverters.js?v=2"></script>

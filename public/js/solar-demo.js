@@ -156,9 +156,11 @@
       return value;
     };
     const batteryKwh = equipmentValue('demoBatteryKwh');
+    const batteryCount = equipmentValue('demoBatteryUnits');
+    const hasBattery = batteryKwh > 0 && batteryCount > 0;
     const inverterAuxOn = Boolean($('demoInverterAux').value);
-    $('demoInitialSocField').hidden = !batteryKwh;
-    $('demoInitialSoc').disabled = !batteryKwh;
+    $('demoInitialSocField').hidden = !hasBattery;
+    $('demoInitialSoc').disabled = !hasBattery;
     $('demoInverterAuxFields').hidden = !inverterAuxOn;
     $('demoInverterCountAux').disabled = !inverterAuxOn;
     const main = readRoof();
@@ -186,9 +188,9 @@
     return {
       panelWp: equipmentValue('demoPanelWp'), panelCount: layout.panels.length + (annex?.panels.length || 0),
       roof: main.roof, panelSize: size, panels: layout.panels, annex,
-      inverterGroups, batteryKwh, requestedStrings,
+      inverterGroups, batteryKwh, batteryCount, requestedStrings,
       topology: SolarModel.planStrings(arrays, requestedStrings, inverterGroups),
-      initialSoc: batteryKwh ? equipmentValue('demoInitialSoc') : 0,
+      initialSoc: hasBattery ? equipmentValue('demoInitialSoc') : 0,
       latitude: Number($('demoLatitude').value),
       month: Number($('demoMonth').value), weather: $('demoWeather').value,
       loadMode, dailyLoad: daily ? equipmentValue('demoLoad') : 0,
@@ -230,7 +232,8 @@
     const { banks, strings } = settings.topology;
     $('demoFlowPv').textContent = settings.panelCount + ' tấm · ' + strings.length + ' string';
     $('demoFlowInverter').textContent = banks.length + ' máy · ' + format.format(model.inverterKw) + ' kW';
-    $('demoFlowBattery').textContent = energy(model.capacity);
+    $('demoBatteryTotal').value = energy(model.capacity);
+    $('demoFlowBattery').textContent = (model.capacity ? settings.batteryCount + ' bộ · ' : '') + energy(model.capacity);
     const exact = strings.length === settings.requestedStrings;
     $('demoStringNote').textContent = strings.length
       ? (exact ? strings.length + ' string.' : 'Yêu cầu ' + settings.requestedStrings + ' string, đang dùng ' +
@@ -365,8 +368,10 @@
   function simulate() {
     if (!enabled()) return;
     settings = readSettings();
+    const totalCapacity = settings.batteryKwh * settings.batteryCount;
     $('demoEquipmentNote').textContent = form.matches(':invalid')
-      ? 'Kiểm tra các ô số trong cấu hình. Mô phỏng tạm dùng giá trị hợp lệ gần nhất cho ô đang sai.' : '';
+      ? 'Kiểm tra các ô số trong cấu hình. Mô phỏng tạm dùng giá trị hợp lệ gần nhất cho ô đang sai.'
+      : totalCapacity > 1000 ? 'Tổng dung lượng lưu trữ tối đa để lưu dự án là 1.000 kWh.' : '';
     model = SolarModel.simulate(settings);
     renderReport();
     renderSystem();
@@ -516,9 +521,7 @@
     if (form.matches(':invalid') || $('demoRoofInputStatus').textContent) {
       throw new Error('Hãy sửa các thông số đang báo lỗi trước khi lưu phương án.');
     }
-    if (!$('demoPanelName').value.trim() || !$('demoInverterName').value.trim()) {
-      throw new Error('Nhập tên tấm pin và biến tần chính trước khi lưu phương án.');
-    }
+    if (model.capacity > 1000) throw new Error('Tổng dung lượng lưu trữ tối đa để lưu dự án là 1.000 kWh.');
     SolarProjects.panelSpecs(readPanelSpecs());
     const fields = Object.fromEntries(planInputs.map(input => [input.id,
       input.type === 'checkbox' ? input.checked : input.value]));
@@ -543,7 +546,7 @@
   }
 
   function migrateEquipmentFields(fields) {
-    if (fields.demoBatteryKwh !== undefined) return fields;
+    if (fields.demoBatteryKwh !== undefined) return { demoBatteryUnits: '1', ...fields };
     const panel = equipment.panel.find(item => item.id === fields.demoPanel) || equipment.panel[0];
     const inverter = equipment.inverter.find(item => item.id === fields.demoInverter) || equipment.inverter[0];
     const capacity = (id, count) => (equipment.battery.find(item => item.id === id)?.capacityKwh || 0) *
@@ -554,7 +557,8 @@
       demoPanelWidth: $('demoPanelWidth').defaultValue, demoPanelLength: $('demoPanelLength').defaultValue,
       ...Object.fromEntries(Object.values(panelInputs).map(id => [id, ''])),
       demoInverter: inverter.id, demoInverterName: inverter.name, demoInverterPower: String(inverter.powerKw),
-      demoInverterPhase: String(inverter.phase || 0), demoBatteryKwh: String(Math.round(kwh * 100) / 100) };
+      demoInverterPhase: String(inverter.phase || 0), demoBatteryKwh: String(Math.round(kwh * 100) / 100),
+      demoBatteryUnits: '1' };
   }
 
   function restorePlan(plan) {
@@ -599,7 +603,7 @@
 
   function captureProject(name, id) {
     const design = capturePlan();
-    const panel = $('demoPanelName').value.trim();
+    const panel = $('demoPanelName').value.trim() || 'Tấm pin mặt trời';
     const panelSpecs = readPanelSpecs();
     const phases = settings.inverterGroups.flatMap(group => Array(group.count).fill(group.phase));
     return SolarProjects.validate({
