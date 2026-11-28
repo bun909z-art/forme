@@ -107,3 +107,50 @@ test('3D plans enforce rail segregation, DIN occupancy and wire bounds', () => {
     assert(points.every((p, i) => !i || points[i - 1].x === p.x || points[i - 1].y === p.y));
   }
 });
+
+test('the editor packs accessories and preserves fractured conductor plans', () => {
+  const planApi = require('../public/js/cabinet-plan');
+  const result = run();
+  const model = planApi.create(result);
+  const rail = result.layout.rails.findIndex(row => row.group === 'GRID AC');
+  const accessory = model.devices.find(part => part.id === 'spare-ac-terminal');
+  const base = planApi.sanitize(model);
+  assert.equal(planApi.mounted(accessory, base), false);
+  const assembled = planApi.sanitize(model, { ...base, devices: { [accessory.id]: { rail, start: 10 } },
+    open: { 'ats-load': ['N'] } });
+  assert.equal(planApi.mounted(accessory, assembled), true);
+  const link = model.links.find(link => link.id === 'ats-load');
+  assert.equal(planApi.connected(model, assembled, link, 'L'), true);
+  assert.equal(planApi.connected(model, assembled, link, 'N'), false);
+  assert.throws(() => planApi.sanitize(model, { ...base, open: { 'ats-load': ['PE'] } }), TypeError);
+});
+
+test('simulated source transfers, open circuits and breaker changes drive load and diagnostics', () => {
+  const planApi = require('../public/js/cabinet-plan');
+  const sim = require('../public/js/cabinet-sim');
+  const result = run({ atsEpsAmps: 20, atsEpsKw: 5 });
+  const model = planApi.create(result);
+  const plan = planApi.sanitize(model);
+  const state = { evn: true, eps: true, pv: true, gridBreaker: true,
+    normalBreaker: true, backupBreaker: true, loadBreaker: true };
+  const normal = sim.evaluate(model, plan, result, { ...state, position: 'I' });
+  assert.equal(normal.source, 'EVN');
+  assert.equal(normal.amps, 14.49);
+  assert.equal(normal.volts, 230);
+  const off = sim.evaluate(model, plan, result, { ...state, position: '0', evn: false });
+  assert.equal(off.volts, 0);
+  assert.equal(off.available.II, true);
+  const backup = sim.evaluate(model, plan, result, { ...state, position: 'II', evn: false });
+  assert.equal(backup.source, 'EPS');
+  assert.equal(backup.loadOnline, true);
+  const breaker = sim.evaluate(model, plan, result, { ...state, position: 'II', loadBreaker: false });
+  assert.equal(breaker.kw, 0);
+  const open = sim.evaluate(model, { ...plan, open: { 'ats-load': ['N'] } }, result, { ...state, position: 'II' });
+  assert.equal(open.loadOnline, false);
+  assert(open.alerts.some(alert => alert.text.includes('Hở tuyến')));
+  const parked = sim.evaluate(model, { ...plan, parked: ['atsSwitch-0'] }, result, { ...state, position: 'I' });
+  assert.equal(parked.available.I, false);
+  const overload = sim.evaluate(model, plan, { ...result, input: { ...result.input, atsEpsKw: 2 } }, { ...state, position: 'II' });
+  assert.equal(overload.loadOnline, false);
+  assert(overload.alerts.some(alert => alert.type === 'limit'));
+});

@@ -23,6 +23,12 @@
     layout.rails.forEach((rail, at) => rail.devices.forEach(device => {
       devices.push({ ...device, id: device.id || 'legacy-' + at + '-' + device.start, group: rail.group, rail: at });
     }));
+    const accessories = [
+      { id: 'spare-pv-terminal', label: 'XT-DC', name: 'Cầu đấu DC dự phòng', group: 'PV DC', modules: 2 },
+      { id: 'spare-ac-terminal', label: 'XT-AC', name: 'Cầu đấu AC dự phòng', group: 'GRID AC', modules: 3 },
+      { id: 'spare-pe-terminal', label: 'XT-PE', name: 'Cầu đấu PE bổ sung', group: 'PE', modules: 2 }
+    ];
+    devices.push(...accessories.map(part => ({ ...part, optional: true })));
     const virtual = {
       evn: { x: 70, y: 19, label: 'EVN' },
       grid: { x: 200, y: 19, label: 'GRID INV' },
@@ -76,8 +82,18 @@
     return { x: railX + pitch * start, y: railY(rail), w: pitch * part.modules - 2, h: 46, rail, start };
   }
 
+  function mounted(part, plan) {
+    return part.optional ? Boolean(plan.devices?.[part.id]) : !plan.parked?.includes(part.id);
+  }
+
+  function connected(model, plan, link, core) {
+    const present = [link.from, link.to].every(id => model.virtual[id] || mounted(model.devices.find(part => part.id === id), plan));
+    const open = plan.open?.[link.id] || [];
+    return present && (core ? !open.includes(core) : open.length === 0);
+  }
+
   function occupied(model, plan, target) {
-    const ranges = model.devices.map(part => ({ part, ...bounds(model, part, plan) }));
+    const ranges = model.devices.filter(part => mounted(part, plan)).map(part => ({ part, ...bounds(model, part, plan) }));
     return ranges.some((a, index) => {
       const group = model.layout.rails[a.rail]?.group;
       if (!group || (group !== 'DU PHONG' && group !== a.part.group) || a.start < 0 ||
@@ -94,9 +110,31 @@
     const object = item => item && typeof item === 'object' && !Array.isArray(item);
     if (!object(value) || !object(value.devices) || !object(value.wires)) throw new TypeError('Bố trí tủ không hợp lệ.');
     for (const [id, position] of Object.entries(value.devices)) {
-      if (!model.devices.some(part => part.id === id) || !object(position) ||
-          !Number.isInteger(position.rail) || !Number.isInteger(position.start)) throw new TypeError('Vị trí thiết bị không hợp lệ.');
+      const part = model.devices.find(part => part.id === id);
+      if (!part || !object(position) || !Number.isInteger(position.rail) || !model.layout.rails[position.rail] ||
+          !Number.isInteger(position.start) || position.start < 0 || position.start + part.modules > model.layout.capacity) {
+        throw new TypeError('Vị trí thiết bị không hợp lệ.');
+      }
       result.devices[id] = { rail: position.rail, start: position.start };
+    }
+    if (value.parked !== undefined) {
+      if (!Array.isArray(value.parked) || value.parked.some(id => !model.devices.some(part => part.id === id && !part.optional))) {
+        throw new TypeError('Linh kiện để ngoài ray không hợp lệ.');
+      }
+      const parked = model.devices.filter(part => value.parked.includes(part.id)).map(part => part.id);
+      if (parked.length) result.parked = parked;
+    }
+    if (value.open !== undefined) {
+      if (!object(value.open)) throw new TypeError('Trạng thái dây không hợp lệ.');
+      const open = {};
+      for (const [id, cores] of Object.entries(value.open)) {
+        const link = model.links.find(link => link.id === id);
+        if (!link || !Array.isArray(cores) || cores.some(core => !link.cores.includes(core))) {
+          throw new TypeError('Lõi dây không thuộc tuyến đã chọn.');
+        }
+        if (cores.length) open[id] = link.cores.filter(core => cores.includes(core));
+      }
+      if (Object.keys(open).length) result.open = open;
     }
     if (occupied(model, result)) throw new TypeError('Thiết bị chồng nhau hoặc nằm ngoài vùng ray DIN phù hợp.');
     for (const [id, point] of Object.entries(value.wires)) {
@@ -138,5 +176,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, bounds, wire, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, mounted, connected, bounds, wire, endpoints, labels, colors, pitch, railX, railY };
 });

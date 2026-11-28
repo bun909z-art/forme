@@ -133,15 +133,21 @@
     });
     if (drawWires) {
       for (const link of model.links) {
-        const { points } = CabinetPlan.wire(model, placement, link);
+        const connected = link.cores.filter(core => CabinetPlan.connected(model, placement, link, core));
+        if (!connected.length) continue;
+        const { points, bend } = CabinetPlan.wire(model, placement, link);
         for (let index = 1; index < points.length; index++) {
           const from = points[index - 1], to = points[index];
           const layer = link.cores[0] === 'PE' ? 'PE' : link.cores[0] === '+' ? 'PV' : 'AC';
           line(left + from.x, top + from.y, left + to.x, top + to.y, layer);
         }
+        if (connected.length !== link.cores.length) {
+          text(left + bend.x, top + bend.y, 'THIEU ' + link.cores.filter(core => !connected.includes(core)).join('/'), 8, 'FRAME');
+        }
       }
     }
     for (const device of model.devices) {
+      if (!CabinetPlan.mounted(device, placement)) continue;
       const { x, y, w, h } = CabinetPlan.bounds(model, device, placement);
       const layer = { 'PV DC': 'PV', 'GRID AC': 'AC', 'ATS AC': 'AC', 'BAT DC': 'BAT', PE: 'PE' }[device.group];
       rect(left + x, top + y, w, h, layer);
@@ -244,6 +250,11 @@
   function saveCsv(result) {
     const rows = [['Nhóm', 'Linh kiện', 'Yêu cầu sơ bộ', 'Số lượng', 'Đơn giá VND', 'Tạm tính VND']];
     for (const item of result.bom) rows.push([item.group, item.name, item.spec, item.quantity, item.price || '', item.price ? item.total : '']);
+    for (const part of CabinetPlan.create(result).devices) {
+      if (part.optional && CabinetPlan.mounted(part, result.plan || {})) {
+        rows.push([part.group, part.name, 'Linh kiện bố trí bổ sung · ' + part.modules + ' DIN', 1, '', '']);
+      }
+    }
     const escape = value => {
       const text = String(value);
       return '"' + (/^[=+@\-\t\r]/.test(text) ? "'" : '') + text.replace(/"/g, '""') + '"';

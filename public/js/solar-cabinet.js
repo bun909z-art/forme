@@ -78,6 +78,23 @@
     syncOptionalFields();
   }
 
+  function renderBom(result) {
+    const model = CabinetPlan.create(result);
+    const extras = model.devices.filter(part => part.optional && CabinetPlan.mounted(part, result.plan || {}));
+    const rows = result.bom.concat(extras.map(part => ({
+      name: part.name, spec: 'Linh kiện bố trí bổ sung · ' + part.modules + ' DIN', quantity: 1
+    })));
+    $('cabinetBom').replaceChildren(...rows.map(item => {
+      const row = document.createElement('tr');
+      for (const data of [item.name, item.spec, value.format(item.quantity), item.price ? money.format(item.total) : 'Chưa có giá']) {
+        row.insertCell().textContent = data;
+      }
+      return row;
+    }));
+    $('cabinetTotal').textContent = result.priced ? 'Tạm tính ' + money.format(result.total) +
+      ' · đã có giá ' + result.priced + '/' + rows.length + ' hạng mục' : 'Chưa có đơn giá vật tư.';
+  }
+
   function render(result) {
     const { metrics: m, layout } = result;
     const pairs = [
@@ -113,15 +130,6 @@
       li.textContent = item.message;
       return li;
     }));
-    $('cabinetBom').replaceChildren(...result.bom.map(item => {
-      const row = document.createElement('tr');
-      for (const data of [item.name, item.spec, value.format(item.quantity), item.price ? money.format(item.total) : 'Chưa có giá']) {
-        row.insertCell().textContent = data;
-      }
-      return row;
-    }));
-    $('cabinetTotal').textContent = result.priced ? 'Tạm tính ' + money.format(result.total) +
-      ' · đã có giá ' + result.priced + '/' + result.bom.length + ' hạng mục' : 'Chưa có đơn giá vật tư.';
     CabinetDrawing.paint($('cabinetSchematic'), CabinetDrawing.schematic(result));
     $('cabinetAtsFigure').hidden = !result.ats;
     if (result.ats) {
@@ -132,7 +140,16 @@
     }
     try { result.plan = CabinetPlan.sanitize(CabinetPlan.create(result), draft); }
     catch { result.plan = CabinetPlan.sanitize(CabinetPlan.create(result)); }
-    CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(result));
+    const model = CabinetPlan.create(result);
+    function renderPlacement() {
+      CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(result));
+      renderBom(result);
+      const occupied = model.devices.filter(part => CabinetPlan.mounted(part, result.plan))
+        .reduce((total, part) => total + part.modules, 0);
+      $('cabinetDimensions').textContent = 'Vỏ tham khảo ' + layout.width + ' × ' + layout.height + ' × ' + layout.depth +
+        ' mm · ' + occupied + '/' + (layout.rails.length * layout.capacity) + ' vị trí DIN đã dùng.';
+    }
+    renderPlacement();
     function saveDraft() {
       try { localStorage.setItem(draftKey, JSON.stringify({ input: result.input, plan: result.plan })); } catch {}
     }
@@ -140,10 +157,8 @@
     Cabinet3D.mount($('cabinetModel'), result, plan => {
       result.plan = draft = plan;
       saveDraft();
-      CabinetDrawing.paint($('cabinetFront'), CabinetDrawing.front(result));
+      renderPlacement();
     });
-    $('cabinetDimensions').textContent = 'Vỏ tham khảo ' + layout.width + ' × ' + layout.height + ' × ' + layout.depth +
-      ' mm · ' + layout.usedModules + '/' + (layout.rails.length * layout.capacity) + ' vị trí DIN đã dùng.';
     $('cabinetSendStatus').textContent = '';
     $('cabinetResults').hidden = false;
   }

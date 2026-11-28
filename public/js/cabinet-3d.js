@@ -2,11 +2,19 @@
   'use strict';
 
   const deviceColors = { 'PV DC': '#b47432', 'GRID AC': '#277d9d', 'ATS AC': '#526bb5', 'BAT DC': '#8161a4', PE: '#3b9166' };
-  const levels = { I: 'grid', '0': '', II: 'eps' };
+  const simulationInputs = {
+    evn: 'cabinetSimEvn', eps: 'cabinetSimEps', pv: 'cabinetSimPv', battery: 'cabinetSimBattery', gridBreaker: 'cabinetSimGridBreaker',
+    normalBreaker: 'cabinetSimNormalBreaker', backupBreaker: 'cabinetSimBackupBreaker', loadBreaker: 'cabinetSimLoadBreaker'
+  };
+  const mounts = new WeakMap();
   const cap = (value, lo, hi) => Math.max(lo, Math.min(value, hi));
   const byId = id => document.getElementById(id);
+  const searchText = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 
   function mount(canvas, result, onChange) {
+    mounts.get(canvas)?.();
+    let transferTimer;
+    mounts.set(canvas, () => clearTimeout(transferTimer));
     const model = CabinetPlan.create(result);
     const ctx = canvas.getContext('2d');
     const { width, height, depth } = model.layout;
@@ -17,6 +25,14 @@
     let yaw = -0.25, pitch = -0.13, zoom = 1;
     let mode = 'devices';
     let position = 'I';
+    let simulation;
+    let armed = null;
+    let wireStart = null;
+    let wirePointer = null;
+    let terminals = [];
+    const coreSelect = byId('cabinetWireCore');
+    const history = [CabinetPlan.sanitize(model, plan)];
+    let cursor = 0;
     let highlight = true;
     let drag;
     let faces = [];
@@ -24,12 +40,16 @@
     let selectedDevice = model.devices.find(item => item.id === 'atsSwitch-0') || model.devices[0];
     let selectedWire = model.links.find(link => link.id === 'ats-grid') || model.links[0];
 
-    deviceSelect.replaceChildren(...model.devices.map(part => new Option(part.label + ' · ' + CabinetPlan.labels[part.group] +
-      ' [' + (model.devices.indexOf(part) + 1) + ']', part.id)));
+    const names = Object.fromEntries(result.bom.map(part => [part.label, part.name]));
+    const partName = part => part.name || names[part.label] || part.label;
     wireSelect.replaceChildren(...model.links.map(link => new Option(link.title + ' (' + link.cores.join(' · ') + ')', link.id)));
-    deviceSelect.value = selectedDevice?.id ?? '';
+
     wireSelect.value = selectedWire?.id ?? '';
-    byId('cabinetAtsPositions').hidden = !result.ats;
+    byId('cabinetSimAuto').checked = false;
+    byId('cabinetSimBatteryLabel').hidden = !result.battery;
+    document.querySelectorAll('[data-sim-ats]').forEach(label => { label.hidden = !result.ats; });
+    for (const id of Object.values(simulationInputs)) byId(id).checked = true;
+    byId('cabinetLibrarySearch').value = '';
     byId('cabinetWireMode').setAttribute('aria-pressed', 'false');
     byId('cabinetDeviceMode').setAttribute('aria-pressed', 'true');
 
@@ -93,15 +113,109 @@
       ctx.fillText(text, p.x, p.y);
     }
 
-    function lit(link) {
-      if (link.route === 'always') return true;
-      if (!result.ats) return link.route === 'grid';
-      return levels[position] === link.route || (link.route === 'out' && position !== '0');
+    function refreshSimulation() {
+      const state = Object.fromEntries(Object.entries(simulationInputs).map(([key, id]) => [key, byId(id).checked]));
+      simulation = CabinetSim.evaluate(model, plan, result, { ...state, position });
+      const n = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+      const reading = (number, unit) => number === null ? '—' : n.format(number) + ' ' + unit;
+      const metrics = [
+        ['GRID inverter', simulation.gridOnline ? 'Có nguồn' : 'Mất nguồn'],
+        ['MPPT có PV', simulation.mppts + '/' + result.input.usedMppts]
+      ];
+      if (result.battery) metrics.push(['Pin DC', simulation.batteryOnline ? 'Có đường nối' : 'Tách nguồn']);
+      if (result.ats) metrics.push(
+        ['Nguồn tải', simulation.loadOnline ? simulation.source : 'Tách nguồn'],
+        ['Điện áp tải', reading(simulation.volts, 'V')],
+        ['Dòng tải', reading(simulation.amps, 'A')],
+        ['Công suất tải', reading(simulation.kw, 'kW')]
+      );
+      byId('cabinetTelemetry').replaceChildren(...metrics.map(([name, value]) => {
+        const box = document.createElement('div');
+        const title = document.createElement('dt');
+        const detail = document.createElement('dd');
+        title.textContent = name;
+        detail.textContent = value;
+        box.append(title, detail);
+        return box;
+      }));
+      byId('cabinetSimAlerts').replaceChildren(...simulation.alerts.map(alert => {
+        const li = document.createElement('li');
+        li.textContent = alert.text;
+        return li;
+      }));
+    }
+
+    function simulate() {
+      clearTimeout(transferTimer);
+      refreshSimulation();
+      if (result.ats && mode === 'sim' && byId('cabinetSimAuto').checked) {
+        const target = simulation.available.I ? 'I' : simulation.available.II ? 'II' : '0';
+        if (target !== position) {
+          position = '0';
+          refreshSimulation();
+          status.textContent = target === '0' ? 'ATS tự động tách tải vì mất cả hai nguồn.' : 'ATS đang chuyển qua vị trí 0.';
+          if (target !== '0') transferTimer = setTimeout(() => {
+            position = target;
+            status.textContent = 'ATS tự động chọn nguồn ' + (target === 'I' ? 'EVN.' : 'EPS.');
+            refreshSimulation();
+            draw();
+          }, 450);
+        }
+      }
+      draw();
+    }
+
+    function library() {
+      const search = searchText(byId('cabinetLibrarySearch').value.trim());
+      const list = model.devices.filter(part => searchText(part.label + ' ' + partName(part)).includes(search));
+      byId('cabinetLibraryItems').replaceChildren(...list.map(part => {
+        const item = document.createElement('button');
+        const code = document.createElement('strong');
+        const title = document.createElement('small');
+        item.type = 'button';
+        item.draggable = true;
+        item.dataset.part = part.id;
+        item.setAttribute('aria-pressed', String(selectedDevice === part));
+        code.textContent = part.label + ' · ' + part.modules + ' DIN';
+        title.textContent = partName(part) + (CabinetPlan.mounted(part, plan) ? '' : ' · ngoài ray');
+        item.append(code, title);
+        return item;
+      }));
+      deviceSelect.replaceChildren(...model.devices.map(part => new Option(part.label + ' · ' + partName(part), part.id)));
+      deviceSelect.value = selectedDevice?.id ?? '';
+      byId('cabinetParkDevice').disabled = !selectedDevice || !CabinetPlan.mounted(selectedDevice, plan);
+      byId('cabinetPlaceDevice').disabled = !selectedDevice || CabinetPlan.mounted(selectedDevice, plan);
+    }
+
+    function syncWire() {
+      const cores = selectedWire?.cores || [];
+      coreSelect.replaceChildren(new Option('Cả tuyến', ''), ...cores.map(core => new Option(core, core)));
+      wireStart = null;
+      wirePointer = null;
+    }
+
+    function changeConnection(attach) {
+      if (!selectedWire) return;
+      if (attach && ![selectedWire.from, selectedWire.to].every(id => model.virtual[id] ||
+          CabinetPlan.mounted(model.devices.find(part => part.id === id), plan))) {
+        status.textContent = 'Đưa cả hai linh kiện của tuyến lên ray trước khi nối.';
+        return;
+      }
+      const current = new Set(plan.open?.[selectedWire.id] || []);
+      for (const core of coreSelect.value ? [coreSelect.value] : selectedWire.cores) {
+        if (attach) current.delete(core);
+        else current.add(core);
+      }
+      (plan.open ||= {})[selectedWire.id] = [...current];
+      wireStart = null;
+      status.textContent = (attach ? 'Đã nối ' : 'Đã tháo ') + (coreSelect.value || 'cả tuyến') + ' · ' + selectedWire.title;
+      commit();
     }
 
     function draw() {
       faces = [];
       handle = null;
+      terminals = [];
       const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
       gradient.addColorStop(0, '#142d39');
       gradient.addColorStop(1, '#102128');
@@ -121,17 +235,22 @@
         const selected = mode === 'wires' && link === selectedWire;
         if (mode === 'wires' && highlight && !selected && link.cores[0] !== 'PE') continue;
         const route = CabinetPlan.wire(model, plan, link);
-        const active = lit(link);
-        ctx.globalAlpha = selected || active ? (selected ? 1 : .61) : .18;
+        const active = simulation?.live.has(link.id);
+        ctx.globalAlpha = mode === 'sim' ? (active ? 1 : .15) : (selected ? 1 : .53);
         link.cores.forEach((core, index) => {
+          if (!CabinetPlan.connected(model, plan, link, core)) return;
           const shift = (index - (link.cores.length - 1) / 2) * 3;
-          path(route.points.map(point => project(point.x + shift, point.y + shift, 18)), CabinetPlan.colors[core], selected ? 2.7 : 1.55);
+          path(route.points.map(point => project(point.x + shift, point.y + shift, 18)), CabinetPlan.colors[core], selected || (active && mode === 'sim') ? 2.7 : 1.55);
         });
         ctx.globalAlpha = 1;
-        if (selected) handle = project(route.bend.x, route.bend.y, 18);
+        if (selected) {
+          if (link.cores.some(core => CabinetPlan.connected(model, plan, link, core))) handle = project(route.bend.x, route.bend.y, 18);
+          terminals = CabinetPlan.endpoints(model, plan, link).map(point => project(point.x, point.y, 35));
+        }
       }
 
       for (const part of model.devices) {
+        if (!CabinetPlan.mounted(part, plan)) continue;
         const { x, y, w, h } = CabinetPlan.bounds(model, part, plan);
         const isAts = part.id === 'atsSwitch-0';
         const z = isAts ? 67 : 42;
@@ -173,24 +292,75 @@
         ctx.strokeStyle = '#243f4b';
         ctx.stroke();
       }
+      if (wirePointer && terminals[wireStart]) {
+        const start = terminals[wireStart];
+        ctx.setLineDash([7, 5]);
+        path([start, { x: wirePointer.x, y: start.y }, wirePointer], '#ffc471', 2);
+        ctx.setLineDash([]);
+      }
+      terminals.forEach((terminal, index) => {
+        ctx.beginPath();
+        ctx.arc(terminal.x, terminal.y, 8, 0, 2 * Math.PI);
+        ctx.fillStyle = wireStart === index ? '#ffc471' : '#f3ffff';
+        ctx.fill();
+        ctx.strokeStyle = '#12435a';
+        ctx.stroke();
+        ctx.fillStyle = '#14363f';
+        ctx.font = '700 10px system-ui';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(index + 1), terminal.x - 3, terminal.y);
+      });
       canvas.classList.toggle('wiring', mode === 'wires');
       byId('cabinetDeviceControls').hidden = mode !== 'devices';
       byId('cabinetWireControls').hidden = mode !== 'wires';
       byId('cabinetShowAll').checked = !highlight;
+      byId('cabinetMoveControls').hidden = mode === 'sim';
+      byId('cabinetSimControls').hidden = mode !== 'sim';
+      byId('cabinetAtsPositions').hidden = !result.ats || mode === 'wires';
       for (const el of byId('cabinetAtsPositions').querySelectorAll('button')) {
         el.setAttribute('aria-pressed', String(el.dataset.position === position));
       }
     }
 
-    function commit() { onChange(CabinetPlan.sanitize(model, plan)); draw(); }
+    function publish() {
+      byId('cabinetUndo').disabled = cursor === 0;
+      byId('cabinetRedo').disabled = cursor === history.length - 1;
+      onChange(CabinetPlan.sanitize(model, plan));
+      library();
+      simulate();
+    }
+
+    function commit() {
+      plan = CabinetPlan.sanitize(model, plan);
+      if (JSON.stringify(plan) !== JSON.stringify(history[cursor])) {
+        history.splice(cursor + 1, history.length, plan);
+        if (history.length > 50) history.shift();
+        cursor = history.length - 1;
+      }
+      plan = CabinetPlan.sanitize(model, history[cursor]);
+      publish();
+    }
+
+    function historyStep(delta) {
+      const next = cursor + delta;
+      if (!history[next]) return;
+      cursor = next;
+      plan = CabinetPlan.sanitize(model, history[cursor]);
+      armed = null;
+      status.textContent = delta < 0 ? 'Đã hoàn tác.' : 'Đã làm lại.';
+      publish();
+    }
 
     function movePart(rail, start) {
       if (!selectedDevice) return false;
       const previous = plan.devices[selectedDevice.id];
+      const parked = plan.parked;
+      if (parked?.includes(selectedDevice.id)) plan.parked = parked.filter(id => id !== selectedDevice.id);
       plan.devices[selectedDevice.id] = { rail, start };
       if (CabinetPlan.occupied(model, plan, selectedDevice.id)) {
         if (previous) plan.devices[selectedDevice.id] = previous;
         else delete plan.devices[selectedDevice.id];
+        if (parked) plan.parked = parked;
         status.textContent = 'Ray này khác nhóm điện hoặc vị trí đã có thiết bị.';
         return false;
       }
@@ -212,6 +382,19 @@
       return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
     };
 
+    function place(point) {
+      const board = unproject(point, 18);
+      const rail = Math.round((board.y - CabinetPlan.railY(0) - 23) / 115);
+      const start = Math.round((board.x - CabinetPlan.railX - selectedDevice.modules * CabinetPlan.pitch / 2) / CabinetPlan.pitch);
+      if (!movePart(rail, start)) return;
+      armed = null;
+      commit();
+    }
+
+    function terminalAt(point) {
+      return terminals.findIndex(terminal => Math.hypot(terminal.x - point.x, terminal.y - point.y) < 18);
+    }
+
     function hit(face, point) {
       ctx.beginPath();
       ctx.moveTo(face[0].x, face[0].y);
@@ -223,10 +406,34 @@
     canvas.onpointerdown = event => {
       if (event.button !== 0 || drag) return;
       const p = pointer(event);
-      const found = mode === 'devices' && faces.findLast(item => hit(item.face, p));
-      if (found) {
+      if (mode === 'devices' && armed && selectedDevice) { place(p); return; }
+      const terminal = mode === 'wires' ? terminalAt(p) : -1;
+      if (terminal >= 0) {
+        if (wireStart !== null && terminal !== wireStart) { changeConnection(true); return; }
+        wireStart = terminal;
+        drag = { type: 'terminal', id: event.pointerId, terminal };
+        canvas.setPointerCapture(drag.id);
+        status.textContent = 'Kéo sang cổng còn lại hoặc chạm cổng đó để nối.';
+        draw();
+        return;
+      }
+      const found = faces.findLast(item => hit(item.face, p));
+      if (found && mode === 'sim') {
+        const control = {
+          'acBreaker-0': 'gridBreaker', 'atsGrid-0': 'normalBreaker', 'atsEps-0': 'backupBreaker', 'atsLoad-0': 'loadBreaker'
+        }[found.part.id];
+        if (control) {
+          const input = byId(simulationInputs[control]);
+          input.checked = !input.checked;
+          status.textContent = found.part.label + (input.checked ? ' đang đóng.' : ' đang mở.');
+          simulate();
+          return;
+        }
+      }
+      if (found && mode === 'devices') {
         selectedDevice = found.part;
         deviceSelect.value = found.part.id;
+        library();
         const box = CabinetPlan.bounds(model, found.part, plan);
         drag = { type: 'device', z: found.z, box, start: unproject(p, found.z) };
         draw();
@@ -240,6 +447,7 @@
     canvas.onpointermove = event => {
       if (!drag || event.pointerId !== drag.id) return;
       const p = pointer(event);
+      if (drag.type === 'terminal') { wirePointer = p; draw(); return; }
       if (drag.type === 'view') {
         yaw = cap(drag.yaw + (p.x - drag.p.x) / 260, -.95, .95);
         pitch = cap(drag.pitch + (p.y - drag.p.y) / 280, -.58, .58);
@@ -256,36 +464,120 @@
     };
     const finishDrag = event => {
       if (!drag || event.pointerId !== drag.id) return;
-      const changed = drag.type !== 'view';
+      const completed = drag;
+      const changed = drag.type === 'device' || drag.type === 'wire';
       drag = undefined;
+      wirePointer = null;
+      if (completed.type === 'terminal' && event.type === 'pointerup') {
+        const end = terminalAt(pointer(event));
+        if (end >= 0 && end !== completed.terminal) changeConnection(true);
+      }
       canvas.classList.remove('dragging');
       if (changed) commit();
+      else if (completed.type === 'terminal') draw();
     };
     canvas.onpointerup = finishDrag;
     canvas.onpointercancel = finishDrag;
     canvas.onlostpointercapture = finishDrag;
 
-    deviceSelect.onchange = () => { selectedDevice = model.devices.find(part => part.id === deviceSelect.value); draw(); };
-    wireSelect.onchange = () => { selectedWire = model.links.find(link => link.id === wireSelect.value); draw(); };
+    function selectPart(id, activate) {
+      selectedDevice = model.devices.find(part => part.id === id);
+      if (!selectedDevice) return;
+      armed = activate ? id : null;
+      status.textContent = activate ? 'Chọn chỗ trên ray để đặt ' + partName(selectedDevice) + '.' : partName(selectedDevice);
+      library();
+      draw();
+    }
+
+    const items = byId('cabinetLibraryItems');
+    items.onclick = event => {
+      const item = event.target.closest('[data-part]');
+      if (item) selectPart(item.dataset.part, true);
+    };
+    items.ondragstart = event => {
+      const item = event.target.closest('[data-part]');
+      if (!item) return;
+      event.dataTransfer.setData('text/plain', item.dataset.part);
+      event.dataTransfer.effectAllowed = 'move';
+    };
+    canvas.ondragover = event => { if (mode === 'devices') event.preventDefault(); };
+    canvas.ondrop = event => {
+      if (mode !== 'devices') return;
+      event.preventDefault();
+      const id = event.dataTransfer.getData('text/plain');
+      if (!model.devices.some(part => part.id === id)) return;
+      selectPart(id, true);
+      place(pointer(event));
+    };
+    byId('cabinetLibrarySearch').oninput = library;
+    byId('cabinetParkDevice').onclick = () => {
+      if (!selectedDevice) return;
+      if (!selectedDevice.optional) (plan.parked ||= []).push(selectedDevice.id);
+      delete plan.devices[selectedDevice.id];
+      armed = null;
+      status.textContent = 'Đã đưa ' + selectedDevice.label + ' ra khỏi ray.';
+      commit();
+    };
+    byId('cabinetPlaceDevice').onclick = () => {
+      if (!selectedDevice || CabinetPlan.mounted(selectedDevice, plan)) return;
+      for (const [rail, row] of model.layout.rails.entries()) {
+        if (row.group !== selectedDevice.group && row.group !== 'DU PHONG') continue;
+        for (let start = 0; start + selectedDevice.modules <= model.layout.capacity; start++) {
+          if (movePart(rail, start)) { armed = null; commit(); return; }
+        }
+      }
+      status.textContent = 'Không còn chỗ trống trên ray đúng nhóm.';
+    };
+    byId('cabinetUndo').onclick = () => historyStep(-1);
+    byId('cabinetRedo').onclick = () => historyStep(1);
+    deviceSelect.onchange = () => {
+      const part = model.devices.find(part => part.id === deviceSelect.value);
+      selectPart(part.id, !CabinetPlan.mounted(part, plan));
+    };
+    wireSelect.onchange = () => {
+      selectedWire = model.links.find(link => link.id === wireSelect.value);
+      syncWire();
+      draw();
+    };
+    byId('cabinetConnectWire').onclick = () => changeConnection(true);
+    byId('cabinetDisconnectWire').onclick = () => changeConnection(false);
+    byId('cabinetUnwire').onclick = () => {
+      plan.open = Object.fromEntries(model.links.map(link => [link.id, [...link.cores]]));
+      status.textContent = 'Đã tháo dây. Dùng Hoàn tác để khôi phục.';
+      commit();
+    };
+    for (const id of Object.values(simulationInputs)) byId(id).onchange = simulate;
+    byId('cabinetSimAuto').onchange = simulate;
     function setMode(next) {
       mode = next;
+      armed = null;
+      wireStart = null;
+      wirePointer = null;
+      byId('cabinetSimMode').setAttribute('aria-pressed', String(next === 'sim'));
       byId('cabinetDeviceMode').setAttribute('aria-pressed', String(next === 'devices'));
       byId('cabinetWireMode').setAttribute('aria-pressed', String(next === 'wires'));
-      status.textContent = next === 'wires' ? 'Chọn tuyến rồi kéo điểm vàng để đổi đường đi.' : 'Kéo thiết bị đến vị trí trống trên ray đúng nhóm điện.';
-      draw();
+      status.textContent = {
+        wires: 'Chọn tuyến, kéo giữa hai cổng để nối hoặc kéo điểm vàng để đổi hướng dây.',
+        devices: 'Kéo linh kiện từ thư viện hoặc chọn linh kiện rồi chạm vào ray.',
+        sim: 'Bật tắt nguồn, CB hoặc đổi vị trí ATS để quan sát tải và vùng có điện.'
+      }[next];
+      simulate();
     }
     byId('cabinetDeviceMode').onclick = () => setMode('devices');
     byId('cabinetWireMode').onclick = () => setMode('wires');
+    byId('cabinetSimMode').onclick = () => setMode('sim');
     byId('cabinetShowAll').onchange = event => { highlight = !event.target.checked; draw(); };
     byId('cabinetMoveControls').onclick = event => {
       const el = event.target.closest('[data-move]');
       if (!el) return;
       const [dx, dy] = el.dataset.move.split(',').map(Number);
+      if (mode === 'sim') return;
       if (mode === 'devices') {
-        if (!selectedDevice) return;
+        if (!selectedDevice || !CabinetPlan.mounted(selectedDevice, plan)) return;
         const pos = CabinetPlan.bounds(model, selectedDevice, plan);
         if (!movePart(pos.rail + dy, pos.start + dx)) return;
       } else {
+        if (!selectedWire) return;
         const { bend } = CabinetPlan.wire(model, plan, selectedWire);
         moveWire({ x: bend.x + dx * 12, y: bend.y + dy * 12 });
       }
@@ -295,6 +587,7 @@
       const el = event.target.closest('[data-view]');
       if (!el) return;
       switch (el.dataset.view) {
+        case 'flat': yaw = 0; pitch = 0; zoom = 1; break;
         case 'home': yaw = -.25; pitch = -.13; zoom = 1; break;
         case 'left': yaw = cap(yaw - .19, -.95, .95); break;
         case 'right': yaw = cap(yaw + .19, -.95, .95); break;
@@ -306,12 +599,17 @@
     };
     byId('cabinetResetLayout').onclick = () => {
       plan = CabinetPlan.sanitize(model);
+      armed = null;
       status.textContent = 'Đã đặt lại thiết bị và tuyến dây.';
       commit();
     };
     byId('cabinetAtsPositions').onclick = event => {
       const button = event.target.closest('[data-position]');
       if (!button) return;
+      if (mode === 'sim' && byId('cabinetSimAuto').checked) {
+        status.textContent = 'Tắt ATS tự chuyển để chọn vị trí bằng tay.';
+        return;
+      }
       const target = button.dataset.position;
       if (position !== '0' && target !== '0' && target !== position) {
         status.textContent = 'Chuyển qua vị trí 0 trước khi chọn nguồn còn lại.';
@@ -320,9 +618,12 @@
       position = target;
       status.textContent = { I: 'Tải ưu tiên đang lấy nguồn EVN.', '0': 'Tải ưu tiên đang tách khỏi cả hai nguồn.',
         II: 'Tải ưu tiên đang lấy nguồn BACKUP/EPS.' }[position];
-      draw();
+      simulate();
     };
 
+    syncWire();
+    library();
+    refreshSimulation();
     setMode('devices');
   }
 
