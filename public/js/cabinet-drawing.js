@@ -14,6 +14,12 @@
     palette['WIRE_' + key] = [color, '#ffffff', wireCadColors[key]];
   }
 
+  const templateLayer = core => 'PLAN_' + ({ '+': 'POS', '-': 'NEG' }[core] || core);
+  for (const [core, color] of Object.entries(CabinetPlan.colors)) {
+    const alias = { A: 'L', '+': 'POS', '-': 'NEG' }[core] || core;
+    palette[templateLayer(core)] = [color, '#ffffff', wireCadColors[alias]];
+  }
+
   function sheet(width, height) {
     const shapes = [];
     return {
@@ -142,11 +148,14 @@
         const connected = link.cores.filter(core => CabinetPlan.connected(model, placement, link, core));
         if (!connected.length) continue;
         const { points, bend } = CabinetPlan.wire(model, placement, link);
-        for (let index = 1; index < points.length; index++) {
-          const from = points[index - 1], to = points[index];
-          const layer = link.cores[0] === 'PE' ? 'PE' : link.cores[0] === '+' ? 'PV' : 'AC';
-          line(left + from.x, top + from.y, left + to.x, top + to.y, layer);
-        }
+        connected.forEach((core, index) => {
+          const shift = (index - (connected.length - 1) / 2) * 3;
+          for (let i = 1; i < points.length; i++) {
+            const from = points[i - 1], to = points[i];
+            line(left + from.x + shift, top + from.y + shift,
+              left + to.x + shift, top + to.y + shift, templateLayer(core));
+          }
+        });
         if (connected.length !== link.cores.length) {
           text(left + bend.x, top + bend.y, 'THIEU ' + link.cores.filter(core => !connected.includes(core)).join('/'), 8, 'FRAME');
         }

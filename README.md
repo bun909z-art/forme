@@ -32,6 +32,8 @@ Bàn thiết kế mở ở mặt đứng với ảnh minh họa linh kiện và 
 
 Trong **Đi dây tự do**, kéo giữa hai cổng hoặc chạm cổng đầu, đặt các điểm uốn và chọn cổng cuối. Có thể nối cổng trên các linh kiện bổ sung và chọn màu cho từng dây. Chọn dây đã vẽ để chèn, kéo điểm uốn hoặc xóa dây. Các tuyến này được lưu trong bản nháp, hồ sơ admin và các lớp `WIRE_*` của DXF; trạng thái mô phỏng vẫn lấy từ các tuyến của phương án tính toán.
 
+**Tự động đi dây** xếp tuyến vuông góc, ưu tiên ít góc uốn và hạn chế đi chồng lên tuyến trước. Công cụ dùng các kết nối trong phương án và dây tự do đã chọn đầu nối. Linh kiện bổ sung cần chọn đầu nối trước. Dùng **Xem tuyến dây** để tìm cặp thiết bị, xem màu các lõi và làm nổi từng tuyến. Các tuyến tìm được lưu cùng hồ sơ và xuất DXF theo lớp màu.
+
 Chế độ **Mô phỏng** cho bật/tắt nguồn và CB, quan sát tuyến có điện, trạng thái tải và cảnh báo hở tuyến. ATS có thao tác tay hoặc tự chuyển qua vị trí 0 theo trạng thái hai nguồn. Số đo tải dùng thông số đã khai báo và mô hình trạng thái của tủ Solar.
 
 Giá vật tư mặc định để trống. Trong admin, mục **Thiết Kế Tủ Điện Solar** quản lý mục tiêu sụt áp, hệ số dòng PV, số vị trí DIN, tên và giá vật tư. Khi khách bấm gửi, thông số, bản tính và bố trí thiết bị, tuyến dây được lưu vào hồ sơ để kỹ thuật theo dõi, tải bản vẽ và ghi chú.

@@ -19,6 +19,7 @@
   };
   const maxManualWires = 80;
   const maxBends = 12;
+  const maxRoutePoints = 24;
 
   const colors = {
     L: '#ab332e', A: '#ab332e', B: '#c58d13', C: '#663aa2', N: '#3272b4',
@@ -51,8 +52,9 @@
   function create(result) {
     const { layout, input } = result;
     const devices = [];
+    const names = new Map((result.bom || []).map(item => [item.label, item.name]));
     layout.rails.forEach((rail, at) => rail.devices.forEach(device => {
-      devices.push({ ...device, id: device.id || 'legacy-' + at + '-' + device.start, group: rail.group, rail: at });
+      devices.push({ ...device, name: names.get(device.label), id: device.id || 'legacy-' + at + '-' + device.start, group: rail.group, rail: at });
     }));
     const accessories = [
       { id: 'spare-pv-terminal', label: 'XT-DC', name: 'Cầu đấu DC dự phòng', group: 'PV DC', modules: 2 },
@@ -226,6 +228,24 @@
       }
       result.wires[id] = { x: point.x, y: point.y };
     }
+    if (value.autoRoutes !== undefined) {
+      if (!object(value.autoRoutes)) throw new TypeError('Dữ liệu tuyến dây tự động không hợp lệ.');
+      const routes = {};
+      const ids = new Set(model.links.map(link => link.id));
+      for (const [id, points] of Object.entries(value.autoRoutes)) {
+        if (!ids.has(id) || !Array.isArray(points) || points.length > maxRoutePoints) {
+          throw new TypeError('Dữ liệu tuyến dây tự động không hợp lệ.');
+        }
+        routes[id] = points.map(point => {
+          if (!object(point) || !finitePoint(point) || point.x < 10 || point.y < 10 ||
+              point.x > model.layout.width - 10 || point.y > model.layout.height - 10) {
+            throw new TypeError('Tuyến dây tự động vượt mép tủ.');
+          }
+          return { x: point.x, y: point.y };
+        });
+      }
+      if (Object.keys(routes).length) result.autoRoutes = routes;
+    }
     if (value.manualWires !== undefined) {
       if (!Array.isArray(value.manualWires) || value.manualWires.length > maxManualWires) {
         throw new TypeError('Vượt số tuyến dây tự do cho phép.');
@@ -307,6 +327,11 @@
 
   function wire(model, plan, link) {
     const [from, to] = endpoints(model, plan, link);
+    if (plan.autoRoutes?.[link.id]) {
+      const points = [from, ...plan.autoRoutes[link.id], to];
+      const bend = points[Math.floor(points.length / 2)];
+      return { bend, points, auto: true };
+    }
     const at = model.links.indexOf(link);
     const left = at % 2 === 0;
     const x = left ? 18 + at % 4 * 4 : model.layout.width - 19 - at % 4 * 4;
@@ -319,5 +344,5 @@
     return { bend, points: [from, a, { x: bend.x, y: a.y }, bend, { x: b.x, y: bend.y }, b, to] };
   }
 
-  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxManualWires, labels, colors, pitch, railX, railY };
+  return { create, sanitize, occupied, railCollision, railBounds, mounted, accessories, connected, bounds, wire, endpoints, ports, manualPath, manualColors, maxBends, maxRoutePoints, maxManualWires, labels, colors, pitch, railX, railY };
 });

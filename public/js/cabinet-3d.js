@@ -78,6 +78,7 @@
     let isFlat = true;
     let panX = 0, panY = 0;
     let mode = 'devices';
+    let wireFocus = '';
     let position = 'I';
     let simulation;
     let armed = null;
@@ -108,6 +109,7 @@
     document.querySelectorAll('[data-sim-ats]').forEach(label => { label.hidden = !result.ats; });
     for (const id of Object.values(simulationInputs)) byId(id).checked = true;
     byId('cabinetLibrarySearch').value = '';
+    byId('cabinetWireSearch').value = '';
     byId('cabinetLibraryScope').value = 'all';
     byId('cabinetSnap').checked = false;
     byId('cabinetRail').replaceChildren(...model.layout.rails.map((rail, at) =>
@@ -306,6 +308,61 @@
       commit();
     }
 
+    function renderWireList() {
+      const list = byId('cabinetWireList');
+      const query = searchText(byId('cabinetWireSearch').value.trim());
+      const portMap = new Map(CabinetPlan.ports(model, plan).map(port => [port.key, port]));
+      const name = id => {
+        if (model.virtual[id]) return model.virtual[id].label;
+        const part = model.devices.find(item => item.id === id);
+        const label = partName(part);
+        const code = partCode(part);
+        return code === label ? code : code + ' · ' + label;
+      };
+      const coreLabel = { '+': 'DC+', '-': 'DC−', N: 'N', PE: 'PE', SIG: 'Tín hiệu' };
+      const rows = model.links.flatMap(link => {
+        const cores = link.cores.filter(core => CabinetPlan.connected(model, plan, link, core));
+        if (!cores.length) return [];
+        return [{ key: 'plan:' + link.id, from: name(link.from), to: name(link.to), title: link.title,
+          swatches: cores.map(core => [coreLabel[core] || core, CabinetPlan.colors[core]]) }];
+      });
+      for (const wire of plan.manualWires || []) {
+        const from = portMap.get(wire.from), to = portMap.get(wire.to);
+        if (!from || !to) continue;
+        rows.push({ key: 'manual:' + wire.id, from: from.label, to: to.label, title: wire.id.toUpperCase(),
+          swatches: [CabinetPlan.manualColors[wire.color]] });
+      }
+      const matches = rows.filter(row => searchText(row.title + ' ' + row.from + ' ' + row.to).includes(query));
+      list.replaceChildren(...matches.map(row => {
+        const button = document.createElement('button');
+        const title = document.createElement('strong');
+        const endpoints = document.createElement('small');
+        const swatches = document.createElement('span');
+        button.type = 'button';
+        button.dataset.route = row.key;
+        button.setAttribute('aria-pressed', String(wireFocus === row.key));
+        title.textContent = row.title;
+        endpoints.textContent = row.from + ' → ' + row.to;
+        swatches.className = 'cabinet-wire-swatches';
+        for (const [label, color] of row.swatches) {
+          const badge = document.createElement('span');
+          const dot = document.createElement('i');
+          dot.setAttribute('aria-hidden', 'true');
+          dot.style.setProperty('--wire-color', color);
+          badge.append(dot, label);
+          swatches.append(badge);
+        }
+        button.append(title, endpoints, swatches);
+        return button;
+      }));
+      if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'cabinet-muted';
+        empty.textContent = query ? 'Không tìm thấy tuyến phù hợp.' : 'Chưa có dây nối giữa các thiết bị đang đặt.';
+        list.append(empty);
+      }
+    }
+
     function draw() {
       faces = [];
       handle = null;
@@ -342,19 +399,20 @@
 
       for (const link of model.links) {
         const selected = mode === 'wires' && link === selectedWire;
+        const focused = wireFocus === 'plan:' + link.id;
         if (mode === 'devices' || mode === 'rails' || (mode === 'free' && !manualTemplate.checked)) continue;
-        if (mode === 'wires' && highlight && !selected && link.cores[0] !== 'PE') continue;
+        if (mode === 'wires' && highlight && !selected && !focused && link.cores[0] !== 'PE') continue;
         const route = CabinetPlan.wire(model, plan, link);
         const active = simulation?.live.has(link.id);
-        ctx.globalAlpha = mode === 'sim' ? (active ? 1 : .15) : (selected ? 1 : .53);
+        ctx.globalAlpha = mode === 'sim' ? (active ? 1 : .15) : wireFocus ? (focused ? 1 : .16) : (selected || mode === 'overview' ? .95 : .53);
         link.cores.forEach((core, index) => {
           if (!CabinetPlan.connected(model, plan, link, core)) return;
           const shift = (index - (link.cores.length - 1) / 2) * 3;
-          path(route.points.map(point => project(point.x + shift, point.y + shift, 18)), CabinetPlan.colors[core], selected || (active && mode === 'sim') ? 2.7 : 1.55);
+          path(route.points.map(point => project(point.x + shift, point.y + shift, 18)), CabinetPlan.colors[core], focused ? 4 : selected || mode === 'overview' || (active && mode === 'sim') ? 2.7 : 1.55);
         });
         ctx.globalAlpha = 1;
         if (selected) {
-          if (link.cores.some(core => CabinetPlan.connected(model, plan, link, core))) handle = project(route.bend.x, route.bend.y, 18);
+          if (!route.auto && link.cores.some(core => CabinetPlan.connected(model, plan, link, core))) handle = project(route.bend.x, route.bend.y, 18);
           terminals = CabinetPlan.endpoints(model, plan, link).map(point => project(point.x, point.y, 35));
         }
       }
@@ -452,7 +510,8 @@
       byId('cabinetViewControls').querySelectorAll('[data-view=left], [data-view=right]').forEach(button => { button.hidden = isFlat; });
       byId('cabinetViewControls').querySelector('[data-view=flat]').setAttribute('aria-pressed', String(isFlat));
       byId('cabinetViewControls').querySelector('[data-view=home]').setAttribute('aria-pressed', String(!isFlat));
-      if (mode === 'free') manual.render(true);
+      if (mode === 'free' || mode === 'overview') manual.render(mode === 'free', wireFocus);
+      byId('cabinetWireInspector').hidden = !['free', 'overview'].includes(mode);
       canvas.classList.toggle('wiring', mode === 'wires' || mode === 'free');
       byId('cabinetManualControls').hidden = mode !== 'free';
       canvas.classList.toggle('rails', mode === 'rails');
@@ -460,9 +519,9 @@
       byId('cabinetDeviceControls').hidden = mode !== 'devices';
       byId('cabinetWireControls').hidden = mode !== 'wires';
       byId('cabinetShowAll').checked = !highlight;
-      byId('cabinetMoveControls').hidden = mode === 'sim' || mode === 'free';
+      byId('cabinetMoveControls').hidden = ['sim', 'free', 'overview'].includes(mode);
       byId('cabinetSimControls').hidden = mode !== 'sim';
-      byId('cabinetAtsPositions').hidden = !result.ats || mode === 'wires' || mode === 'free';
+      byId('cabinetAtsPositions').hidden = !result.ats || !['devices', 'rails', 'sim'].includes(mode);
       for (const el of byId('cabinetAtsPositions').querySelectorAll('button')) {
         el.setAttribute('aria-pressed', String(el.dataset.position === position));
       }
@@ -475,6 +534,7 @@
       library();
       syncRail();
       manual.refresh();
+      renderWireList();
       simulate();
     }
 
@@ -512,6 +572,7 @@
         if (!quiet) status.textContent = 'Vị trí bị chồng linh kiện hoặc vượt mép tủ.';
         return false;
       }
+      if (!previous || JSON.stringify(previous) !== JSON.stringify(position)) delete plan.autoRoutes;
       status.textContent = partCode(selectedDevice) + (position.rail === undefined
         ? ' · X ' + position.x + ' mm, Y ' + position.y + ' mm'
         : ' · ray ' + (position.rail + 1) + ' · vị trí ' + (position.start + 1));
@@ -561,12 +622,14 @@
       }
       syncRail();
       const point = plan.rails[selectedRail];
+      if (!previous || previous.x !== point.x || previous.y !== point.y) delete plan.autoRoutes;
       status.textContent = 'Ray ' + (selectedRail + 1) + ' · X ' + point.x + ' mm, Y ' + point.y + ' mm';
       return true;
     }
 
     function moveWire(point) {
       if (!selectedWire) return;
+      if (plan.autoRoutes) delete plan.autoRoutes[selectedWire.id];
       plan.wires[selectedWire.id] = {
         x: Math.round(cap(point.x, 10, width - 10)),
         y: Math.round(cap(point.y, 29, height - 29))
@@ -779,6 +842,7 @@
       if (!selectedDevice) return;
       if (!selectedDevice.optional) (plan.parked ||= []).push(selectedDevice.id);
       delete plan.devices[selectedDevice.id];
+      delete plan.autoRoutes;
       armed = null;
       status.textContent = 'Đã đưa ' + partCode(selectedDevice) + ' khỏi mặt tủ.';
       commit();
@@ -817,9 +881,11 @@
     byId('cabinetSimAuto').onchange = simulate;
     function setMode(next) {
       mode = next;
+      wireFocus = '';
       armed = null;
       wireStart = null;
       wirePointer = null;
+      byId('cabinetOverviewMode').setAttribute('aria-pressed', String(next === 'overview'));
       byId('cabinetFreeMode').setAttribute('aria-pressed', String(next === 'free'));
       if (next !== 'free') manual.resetDraft();
       else manual.refresh();
@@ -829,17 +895,52 @@
       byId('cabinetWireMode').setAttribute('aria-pressed', String(next === 'wires'));
       status.textContent = {
         wires: 'Chạm ảnh thiết bị để tìm tuyến; kéo giữa hai cổng để nối hoặc kéo điểm vàng để đổi hướng dây.',
+        overview: 'Chọn một dòng bên cạnh tủ để xem dây đi từ đâu đến đâu.',
         free: 'Kéo giữa hai chấm cổng, hoặc chạm cổng đầu, đặt các điểm uốn rồi chạm cổng cuối.',
         devices: 'Kéo linh kiện từ thư viện hoặc chọn linh kiện rồi chạm vào vị trí trống.',
         rails: 'Kéo nút tròn ở đầu ray hoặc nhập X/Y. Thiết bị bám ray sẽ đi theo.',
         sim: 'Bật tắt nguồn, CB hoặc đổi vị trí ATS để quan sát tải và vùng có điện.'
       }[next];
+      renderWireList();
       simulate();
     }
     byId('cabinetDeviceMode').onclick = () => setMode('devices');
     byId('cabinetRailMode').onclick = () => { syncRail(); setMode('rails'); };
     byId('cabinetWireMode').onclick = () => setMode('wires');
     byId('cabinetFreeMode').onclick = () => setMode('free');
+    byId('cabinetOverviewMode').onclick = () => setMode('overview');
+    byId('cabinetWireSearch').oninput = renderWireList;
+    byId('cabinetWireList').onclick = event => {
+      const item = event.target.closest('[data-route]');
+      if (!item) return;
+      wireFocus = wireFocus === item.dataset.route ? '' : item.dataset.route;
+      if (mode === 'free' && wireFocus.startsWith('plan:')) manualTemplate.checked = true;
+      for (const button of byId('cabinetWireList').querySelectorAll('[data-route]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.route === wireFocus));
+      }
+      draw();
+    };
+    byId('cabinetAutoRoute').onclick = () => {
+      const result = CabinetRouting.arrange(model, plan);
+      setMode('overview');
+      if (!result.count) {
+        status.textContent = result.failed.length ? 'Chưa tìm được lối đi quanh thiết bị. Hãy nới khoảng trống hoặc chỉnh dây tay.'
+          : 'Hãy đặt thiết bị hoặc nối hai đầu dây trước khi xếp tuyến.';
+        return;
+      }
+      plan.autoRoutes = { ...plan.autoRoutes, ...result.routes };
+      for (const wire of plan.manualWires || []) {
+        if (result.manualRoutes[wire.id]) wire.points = result.manualRoutes[wire.id];
+      }
+      commit();
+      const ports = new Map(CabinetPlan.ports(model, plan).map(port => [port.key, port.device]));
+      const wired = new Set((plan.manualWires || []).filter(wire => ports.has(wire.from) && ports.has(wire.to))
+        .flatMap(wire => [ports.get(wire.from), ports.get(wire.to)]));
+      const loose = model.devices.filter(part => part.optional && CabinetPlan.mounted(part, plan) && !wired.has(part.id)).length;
+      status.textContent = 'Đã xếp ' + result.count + ' tuyến.' +
+        (result.failed.length ? ' ' + result.failed.length + ' tuyến giữ nguyên vì chưa tìm được lối trống.' : '') +
+        (loose ? ' ' + loose + ' linh kiện bổ sung chưa có đầu nối.' : '');
+    };
     manualTemplate.onchange = draw;
     byId('cabinetEditor').onkeydown = event => {
       if (mode === 'free' && event.key === 'Escape') byId('cabinetManualCancel').click();
@@ -850,7 +951,7 @@
       const el = event.target.closest('[data-move]');
       if (!el) return;
       const [dx, dy] = el.dataset.move.split(',').map(Number);
-      if (mode === 'sim') return;
+      if (mode === 'sim' || mode === 'overview' || mode === 'free') return;
       if (mode === 'devices') {
         if (!selectedDevice || !CabinetPlan.mounted(selectedDevice, plan)) return;
         const pos = CabinetPlan.bounds(model, selectedDevice, plan);

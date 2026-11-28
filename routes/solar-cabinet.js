@@ -61,7 +61,7 @@ async function handleCabinetPublic(req, res, pathname, method) {
     return true;
   }
   if (method !== 'POST' || pathname === '/api/cabinet') return false;
-  const body = await readJsonBody(req, pathname === '/api/cabinet/designs' ? 96 * 1024 : 32 * 1024);
+  const body = await readJsonBody(req, pathname === '/api/cabinet/designs' ? 192 * 1024 : 32 * 1024);
   let input;
   try { input = model.parseInputs(body?.input); }
   catch (err) {

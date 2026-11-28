@@ -221,3 +221,43 @@ test('manual wires reject nonexistent ports, duplicate identifiers and bends out
   assert.throws(() => parse([valid, valid]), /không hợp lệ/);
   assert.throws(() => parse([{ ...valid, points: [{ x: -2, y: 90 }] }]), /ngoài mặt tủ/);
 });
+
+test('automatic routing keeps the selected endpoints and avoids device footprints with right-angle turns', () => {
+  const planApi = require('../public/js/cabinet-plan');
+  const router = require('../public/js/cabinet-routing');
+  const model = planApi.create(run());
+  const part = model.devices.find(item => item.id === 'catalog-mccb3-1');
+  const plan = planApi.sanitize(model, {
+    devices: { [part.id]: { x: 320, y: 32 } }, wires: {},
+    open: { 'ats-load': ['L', 'N'] },
+    manualWires: [{ id: 'm1', from: 'evn:0', to: 'load:0', color: 'L', points: [] }]
+  });
+  const result = router.arrange(model, plan);
+  assert(result.count >= 10);
+  assert(!Object.hasOwn(result.routes, 'ats-load'));
+  assert(Object.hasOwn(result.manualRoutes, 'm1'));
+  const saved = planApi.sanitize(model, { ...plan, autoRoutes: result.routes });
+  const existing = model.links.find(link => link.id === 'ats-grid');
+  assert(planApi.wire(model, saved, existing).auto);
+  const wire = { ...plan.manualWires[0], points: result.manualRoutes.m1 };
+  const ports = new Map(planApi.ports(model, plan).map(port => [port.key, port]));
+  const points = planApi.manualPath(wire, ports);
+  const box = planApi.bounds(model, part, plan);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    assert(a.x === b.x || a.y === b.y);
+    const crosses = a.x === b.x
+      ? a.x > box.x && a.x < box.x + box.w && Math.min(a.y, b.y) < box.y + box.h && Math.max(a.y, b.y) > box.y
+      : a.y > box.y && a.y < box.y + box.h && Math.min(a.x, b.x) < box.x + box.w && Math.max(a.x, b.x) > box.x;
+    assert.equal(crosses, false);
+  }
+  assert.deepEqual(router.arrange(model, plan), result);
+});
+
+test('automatic route points are bounded and cannot introduce a new electrical connection', () => {
+  const api = require('../public/js/cabinet-plan');
+  const model = api.create(run());
+  const plan = api.sanitize(model);
+  assert.throws(() => api.sanitize(model, { ...plan, autoRoutes: { invented: [] } }), /không hợp lệ/);
+  assert.throws(() => api.sanitize(model, { ...plan, autoRoutes: { 'ats-grid': [{ x: 1, y: 30 }] } }), /vượt mép/);
+});

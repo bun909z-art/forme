@@ -189,15 +189,17 @@
       draw();
     }
 
-    function render(active) {
+    function render(active, emphasis) {
       for (const wire of wires()) {
         const points = CabinetPlan.manualPath(wire, ports).map(asScreen);
         if (points.length < 2) continue;
-        const focused = active && wire.id === selected;
+        const focused = active && wire.id === selected || emphasis === 'manual:' + wire.id;
+        ctx.globalAlpha = emphasis && !focused ? .24 : 1;
         path(points, '#ffffff', focused ? 8 : 6);
         path(points, CabinetPlan.manualColors[wire.color][1], focused ? 5 : 3.5);
         if (focused) for (const point of wire.points.map(asScreen)) dot(point, '#106855', 7);
       }
+      ctx.globalAlpha = 1;
       if (!active) return;
       portPixels = [...ports.values()].map(port => ({ key: port.key, ...asScreen(port) }));
       for (const p of portPixels) {
